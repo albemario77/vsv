@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261128-1604">
+<meta name="vsv-versione" content="20261130-1957">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -388,6 +388,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         <span id="ctime" class="mut"></span>
       </div>
       <div class="row">
+        <button id="cstback" hidden title="Torna alle statistiche, con la stessa scheda, set e atleta">&larr; Statistiche</button>
         <b id="ctitle"></b>
         <label class="clipctl">Etichetta <input type="text" list="tags" id="ctag"></label>
         <label class="clipctl"><input type="checkbox" id="ckeep"> Tieni</label>
@@ -2405,6 +2406,7 @@ $("csplit").ondblclick = () => { cpwSet(null); try { localStorage.removeItem(CPW
 function setCine(on) {
   if (!on && sel && sel.tch) sel = null;                       // la finestra di un tocco non e' una clip
   cine = on; document.body.classList.toggle("cine", on); $("cine").hidden = !on;
+  if (!on) $("cstback").hidden = true;                          // il ritorno alle statistiche vale solo dal salto in cinema
   v.controls = !on;
   (on ? $("cvid") : $("vbox")).prepend(v);
   v.after($("vzc"), $("vgc"), $("vzoom"), $("vgbar"), $("vcal"));  // zoom e griglia seguono il video
@@ -2921,14 +2923,21 @@ function showStats(tab) {
 }
 $("seasonstat").onclick = () => showStats("stagione");
 // clic su un numero: gli stessi filtri dei menu, poi la vista cinema sui tocchi (o sulle clip, se lo scout non ha gli istanti)
+let STBACK = null;                                           // da dove si torna alle statistiche (scorrimento della finestra)
 function stGo(f) {
+  STBACK = { top: $("stdlg").scrollTop, body: $("stbody").scrollTop };
   fltReset(); Object.assign(FLT, f);
   $("stdlg").close(); fltFor = null; changed();
   if (!cine) setCine(true);
   if (tchAvail()) { $("cfilter").value = "tch"; sel = null; }
   renderCine();
   const pl = playlist(); if (pl.length && !sel) { sel = pl[0]; renderCine(); }
+  $("cstback").hidden = false;
 }
+$("cstback").onclick = () => {
+  v.pause(); showStats(STTAB);
+  if (STBACK) { $("stdlg").scrollTop = STBACK.top; $("stbody").scrollTop = STBACK.body; }
+};
 $("scstat").onclick = showStats;
 $("stclose").onclick = () => $("stdlg").close();
 $("sttabs").onclick = e => { const b = e.target.closest("button"); if (b) { STTAB = b.dataset.t; stRender(); } };
