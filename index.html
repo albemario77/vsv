@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261130-1957">
+<meta name="vsv-versione" content="20261130-2006">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -550,7 +550,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
   <div class="row sthead"><h2>Statistiche</h2>
     <span class="seg" id="sttabs"><button data-t="partita" class="on">Partita</button><button data-t="catene">Catene</button><button data-t="stagione">Stagione</button></span>
     <select id="stset" title="Set"></select><select id="stpl" title="Atleta"></select>
-    <span class="mut">Clic su un numero: partono le clip di quei tocchi.</span><span class="grow"></span><button class="pri" id="stclose">Chiudi</button></div>
+    <span class="mut">Clic su un numero: partono le clip di quei tocchi.</span><span class="grow"></span><button id="stpdf" title="PDF di quello che vedi (scheda, set e atleta scelti), da inviare">PDF&hellip;</button><button class="pri" id="stclose">Chiudi</button></div>
   <div id="stbody"></div>
 </dialog>
 <dialog id="zdlg" style="max-width:780px">
@@ -2940,6 +2940,47 @@ $("cstback").onclick = () => {
 };
 $("scstat").onclick = showStats;
 $("stclose").onclick = () => $("stdlg").close();
+// ---- PDF delle statistiche: la scheda visibile, con i filtri scelti, in una pagina chiara da stampa. Sul web la stampa del
+// browser («Salva come PDF»); nell'app il PDF lo scrive l'app con Edge e chiede dove salvarlo
+function stPdfDoc() {
+  const tabN = { partita: "Partita", catene: "Catene", stagione: "Stagione" }[STTAB] || "";
+  const opt = id => { const e = $(id); return e && !e.hidden && e.value ? e.options[e.selectedIndex].text : ""; };
+  const them = (LIVE && LIVE.them) || "", date = (LIVE && LIVE.date) || "";
+  const match = STTAB === "stagione" ? "Stagione" : them ? ((LIVE.us || "Noi") + " – " + them) : (OPENED_NAME || D.video_name || "").replace(/\.json$/i, "");
+  const sub = [tabN, STTAB !== "stagione" ? date : "", opt("stset"), opt("stpl") || "tutta la squadra"].filter(Boolean).join(" · ");
+  const name = ["Statistiche", STTAB === "stagione" ? "stagione" : them || match, STTAB !== "stagione" ? date : "", opt("stpl")]
+    .filter(Boolean).join(" ").replace(/#/g, "").replace(/[\\/:*?"<>|]+/g, "_").trim();
+  const body = $("stbody").cloneNode(true);
+  body.querySelectorAll("button,select,input,details>summary").forEach(e => e.remove());
+  body.querySelectorAll("[data-st]").forEach(e => e.removeAttribute("data-st"));
+  const css = `*{box-sizing:border-box}body{font:12px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#1d1d1b;background:#fff;margin:0}
+h1{font-size:18px;margin:0 0 2px}.sub{color:#555;margin:0 0 12px}h3{font-size:13px;margin:12px 0 3px;break-after:avoid}
+table{border-collapse:collapse;margin:4px 0 12px;break-inside:avoid}th,td{padding:2px 6px;border-bottom:1px solid #ccc;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-size:11px;color:#555;font-weight:600}.pc{color:#666;font-size:10px;margin-left:3px}
+.bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-left:4px}.neg{color:#c9302c}.pos{color:#2e8b3d}
+.worst{background:#f6d5d4}.stwrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.mut{color:#666}
+.foot{margin-top:14px;color:#888;font-size:10px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:A4;margin:12mm}`;
+  const html = '<!doctype html><html lang="it"><head><meta charset="utf-8"><title>' + esc(name) + "</title><style>" + css + "</style></head><body>" +
+    "<h1>" + esc(match) + '</h1><p class="sub">' + esc(sub) + "</p>" + body.innerHTML +
+    '<p class="foot">VideoScout Volley · ' + esc(new Date().toLocaleDateString("it-IT")) + "</p></body></html>";
+  return { html, name };
+}
+$("stpdf").onclick = async () => {
+  const { html, name } = stPdfDoc();
+  if (APP() && APP().stats_pdf) {
+    $("stpdf").disabled = true; $("stpdf").textContent = "PDF in corso…";
+    try { const r = await APP().stats_pdf(html, name); if (r && r.error) alert(r.error); else if (r && r.path) alert("PDF salvato: " + r.path); }
+    finally { $("stpdf").disabled = false; $("stpdf").innerHTML = "PDF&hellip;"; }
+    return;
+  }
+  // web: pagina in un riquadro nascosto e stampa del browser (li' si sceglie «Salva come PDF»)
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  f.srcdoc = html;
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { alert("Stampa non riuscita: " + e.message); } setTimeout(() => f.remove(), 60000); };
+  document.body.appendChild(f);
+};
 $("sttabs").onclick = e => { const b = e.target.closest("button"); if (b) { STTAB = b.dataset.t; stRender(); } };
 $("stset").onchange = $("stpl").onchange = stRender;
 $("stbody").addEventListener("click", e => {
