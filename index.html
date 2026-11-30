@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261130-2047">
+<meta name="vsv-versione" content="20261130-2054">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -49,7 +49,7 @@ video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vgbar:hover{opacity:1}
 #vcal,#vmet{position:absolute;left:6px;top:40px;max-width:calc(100% - 12px);z-index:3;background:rgba(0,0,0,.78);color:#fff;padding:6px 8px;border-radius:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #vcal[hidden]{display:none}
-#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
+#vmet[hidden]{display:none}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
 #vzoom.on{cursor:grab}
 #vzoom.drag{cursor:grabbing}
 #v{height:var(--vh,26vh);max-height:none}
@@ -3878,8 +3878,8 @@ const metFmt = z => z.toFixed(2).replace(".", ",") + " m";
 function metMsg() {
   const G = metGeo(), z = G && MET.b && MET.t ? G.Z(MET.b, MET.t) : null;
   $("vmetmsg").innerHTML = "<b>Metro</b> &middot; " + (!MET.b
-    ? "clicca <b>a terra</b> sotto il punto da misurare (in volo: tra stacco e atterraggio, o l'ombra)."
-    : !MET.t ? "muovi il mouse sul punto da misurare e clicca per fissarlo. L'asta deve salire dritta lungo l'atleta: se pende, il punto a terra e' sbagliato."
+    ? "clic <b>a terra</b> sotto il punto (in volo: tra stacco e atterraggio, o l'ombra)."
+    : !MET.t ? "clic sul punto da misurare. Se l'asta pende rispetto all'atleta, il punto a terra e' sbagliato."
     : "altezza <b>" + metFmt(z) + "</b>. Clic a terra per una nuova misura.") + " Esc esce." +
     (G && G.spread > 0.15 ? "<br>I due pali della rete non concordano: ricontrolla la cima della rete in «Segna il campo»." : "");
 }
