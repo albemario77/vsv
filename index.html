@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261202-1612">
+<meta name="vsv-versione" content="20261202-1620">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -1121,6 +1121,7 @@ const ScoutLib = (function () {
     const issues = (extraIssues || []).slice();
     const points = plist.map(q => ({ set: q.set, n: q.loc + q.osp + 1, loc: q.loc, osp: q.osp, touches: [], missing: true, winner: q.w,
       gen: q.gen || null, rot: q.rot || "", lineup: q.lu || null, events: q.ev || null }));
+    plist.forEach((q, i) => { if (typeof q.t === "number") points[i].t = q.t; });   // istante di chiusura (scout fatto nella pagina)
     const at = new Map(points.map(p => [p.set + ":" + (p.n - 1), p]));
     for (const t of touchList) {
       const p = at.get(t.set + ":" + (t.loc + t.osp));
@@ -2262,9 +2263,20 @@ function TS() {
 const tchAvail = () => { const S = TS(); return !!(S && S.touchList.some(t => typeof t.t === "number" && t.numero !== null && !t.est)); };
 function tchPass(t, p) {
   if (!fin("set", String(p.set))) return false;
-  if (FLT.won.length && !FLT.won.some(w => w === "err" || (w === "oerr" || w === "opt" ? genKind(p, TS()) === w : p.winner === w))) return false;
+  if (FLT.won.length && !FLT.won.some(w => w === "err" || (w !== "oerr" && w !== "opt" && p.winner === w))) return false;   // errore / punto generico: solo l'evento (genPass)
   if (!fin("rot", t.posP || p.rot)) return false;
   return touchPass(t, TS().dv, p);
+}
+// evento generico del punto come voce dell'elenco dei tocchi: solo se scelto tra i fondamentali o in "chi segna", e senza
+// filtri che un evento generico non ha (giocatrice, voto, posizione, zone, dettagli, etichette)
+const GENL = { nerr: "Errore generico nostro", npt: "Punto generico nostro", oerr: "Errore generico avversario", opt: "Punto generico avversario" };
+function genPass(p, S) {
+  const k = genKind(p, S), gs = FLT.skill.filter(v => v.startsWith("g:")), gw = FLT.won.filter(w => w === "oerr" || w === "opt");
+  if (!k || typeof p.t !== "number" || (!gs.length && !gw.length)) return false;
+  if (FLT.skill.length && !FLT.skill.includes("g:" + k)) return false;
+  if (FLT.won.length && !FLT.won.some(w => w === "err" || w === k || (w !== "oerr" && w !== "opt" && p.winner === w))) return false;
+  if (["player", "grade", "pos", "det", "da", "a", "tag", "nskill", "ngrade", "ntag"].some(x => FLT[x].length)) return false;
+  return fin("set", String(p.set)) && fin("rot", p.rot);
 }
 let tchCache = { key: "", list: [] };
 function tchList() {
@@ -2276,11 +2288,15 @@ function tchList() {
     if (typeof t.t !== "number" || t.numero === null || t.est || !tchPass(t, p)) continue;
     list.push({ tch: t, p, start: Math.max(0, t.t - TW.pre), end: Math.min(DUR, t.t + TW.post) });
   }
+  for (const p of S.points) if (genPass(p, S)) {
+    const t = { t: p.t, tipo: GENL[genKind(p, S)], voto: "", numero: null, cognome: "", gen: true };
+    list.push({ tch: t, p, start: Math.max(0, t.t - TW.pre), end: Math.min(DUR, t.t + TW.post) });
+  }
   list.sort((a, b) => a.tch.t - b.tch.t);
   tchCache = { scout: S, key, list };
   return list;
 }
-const tchLabel = w => { const t = w.tch; return ScoutLib.pointLabel(w.p) + " · #" + t.numero + " " + (t.cognome || "") + " · " + t.tipo + " " + t.voto +
+const tchLabel = w => { const t = w.tch; if (t.gen) return ScoutLib.pointLabel(w.p) + " · " + t.tipo; return ScoutLib.pointLabel(w.p) + " · #" + t.numero + " " + (t.cognome || "") + " · " + t.tipo + " " + t.voto +
   (t.da || t.a ? " " + (t.da || "?") + "→" + (t.a || "?") : ""); };
 const tchMode = () => cine && $("cfilter").value === "tch";
 // finestre per il minivideo: quelle sovrapposte si uniscono
@@ -2288,7 +2304,7 @@ function tchMerged() {
   const out = [];
   for (const w of tchList().slice().sort((a, b) => a.start - b.start)) {
     const VT = { "++": "pp", "+": "p", "!": "e", "-": "m", "/": "b", "=": "err" };   // voto nel nome del file
-    const tag = (w.tch.numero + "_" + w.tch.tipo.replace(/\s+/g, "").slice(0, 3) + "_" + (VT[w.tch.voto] || "")).replace(/[^A-Za-z0-9_]/g, "");
+    const tag = ((w.tch.gen ? "gen" : w.tch.numero) + "_" + w.tch.tipo.replace(/\s+/g, "").slice(0, 3) + "_" + (VT[w.tch.voto] || "")).replace(/[^A-Za-z0-9_]/g, "");
     const last = out[out.length - 1];
     if (last && w.start <= last.end) { last.end = Math.max(last.end, w.end); last.tags.push(tag); }
     else out.push({ start: w.start, end: w.end, tags: [tag] });
@@ -5310,6 +5326,7 @@ function mobList() {
   return sorted().filter(r => r.keep).filter(passScout).map(r => ({ start: r.start, end: r.end, p: r.sp && pts ? pts[r.sp - 1] || null : null }));
 }
 function mobRowText(w) {
+  if (w.tch && w.tch.gen) return w.tch.tipo;
   if (w.tch) return "#" + w.tch.numero + " " + (w.tch.cognome || "") + " · " + w.tch.tipo + " " + w.tch.voto;
   const seq = MobLib.rallySeq(w.p, SCOUT ? SCOUT.side : "loc");
   if (!seq.length) return fmt(w.start);
