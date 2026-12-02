@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261202-0612">
+<meta name="vsv-versione" content="20261202-1612">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2262,7 +2262,7 @@ function TS() {
 const tchAvail = () => { const S = TS(); return !!(S && S.touchList.some(t => typeof t.t === "number" && t.numero !== null && !t.est)); };
 function tchPass(t, p) {
   if (!fin("set", String(p.set))) return false;
-  if (FLT.won.length && !FLT.won.some(w => w === "err" || p.winner === w)) return false;
+  if (FLT.won.length && !FLT.won.some(w => w === "err" || (w === "oerr" || w === "opt" ? genKind(p, TS()) === w : p.winner === w))) return false;
   if (!fin("rot", t.posP || p.rot)) return false;
   return touchPass(t, TS().dv, p);
 }
@@ -2684,15 +2684,35 @@ function relPass(t, p) {
 // etichetta del tocco: "" qualsiasi, "*" almeno una, altrimenti la chiave (ScoutLib.Live.tagKey)
 const tagIn = (t, L) => !L.length || L.some(f => f === "*" ? !!(t.tags && t.tags.length) : (t.tags || []).some(x => ScoutLib.Live.tagKey(x) === f));
 const tagPass = t => tagIn(t, FLT.tag);
+// punto chiuso da un evento generico: "oerr" / "opt" errore / punto generico dell'avversario, "nerr" / "npt" errore /
+// punto generico nostro, altrimenti null.
+// Scout xlsx: punto senza righe (chi segna dice quale dei due) o riga "Errore generico". Scout .dvw e della pagina: evento
+// generico che chiude il punto; il nostro attacco murato non conta come punto generico (il punto lo spiega il nostro tocco).
+function genKind(p, S) {
+  const us = S && S.side ? S.side : "loc";
+  if (p.missing && !p.gen) return !p.winner ? null : p.winner === us ? "oerr" : "opt";
+  if (p.gen && p.gen[0] === us) return p.gen[1] === "=" ? (p.winner && p.winner !== us ? "nerr" : null) : p.winner === us ? "npt" : null;
+  if (!p.gen) { const lt = p.touches[p.touches.length - 1]; return lt && lt.tipo === "Errore generico" && p.winner !== us ? "nerr" : null; }
+  if (p.gen[1] === "=") return p.winner === us ? "oerr" : null;
+  const lt = p.touches[p.touches.length - 1];
+  if (lt && lt.voto === "/" && (lt.tipo === "Attacco" || lt.tipo === "Pallonetto")) return null;
+  return p.winner && p.winner !== us ? "opt" : null;
+}
 const fltOn = () => Object.entries(FLT).some(([k, a]) => k !== "dir" && a.length);
 function passScout(r) {
   if (!SCOUT || !fltOn()) return true;
   const p = r.sp ? SCOUT.points[r.sp - 1] : null;
   if (!p) return false;
   if (!fin("set", String(p.set))) return false;
-  if (FLT.won.length && !FLT.won.some(w => w === "err" ? p.missing : p.winner === w)) return false;
+  if (FLT.won.length && !FLT.won.some(w => w === "err" ? p.missing : w === "oerr" || w === "opt" ? genKind(p, SCOUT) === w : p.winner === w)) return false;
   if (FLT.rot.length && !FLT.rot.some(x => p.rot ? p.rot === x : p.touches.some(t => t.posP === x))) return false;   // la rotazione e' la stessa per tutto il punto
-  if (["player", "skill", "grade", "pos", "det", "da", "a", "tag", "nskill", "ngrade", "ntag"].some(k => FLT[k].length)) return p.touches.some(t => touchPass(t, SCOUT.dv, p));
+  if (["player", "skill", "grade", "pos", "det", "da", "a", "tag", "nskill", "ngrade", "ntag"].some(k => FLT[k].length)) {
+    // eventi generici scelti tra i fondamentali ("g:" + genKind): valgono per il punto, se non ci sono filtri su giocatrice,
+    // voto, posizione, zone, dettagli o etichette (gli eventi generici non li hanno)
+    const gk = FLT.skill.filter(v => v.startsWith("g:"));
+    if (gk.length && gk.includes("g:" + genKind(p, SCOUT)) && !["player", "grade", "pos", "det", "da", "a", "tag", "nskill", "ngrade", "ntag"].some(k => FLT[k].length)) return true;
+    return p.touches.some(t => touchPass(t, SCOUT.dv, p));
+  }
   return true;
 }
 const isVisible = r => (!$("onlyd").checked || r.dubious) && passScout(r);
@@ -2710,7 +2730,10 @@ function fillFilters() {
   const pl = new Map(); tc.filter(t => t.cognome).forEach(t => pl.set(t.cognome + "|" + t.numero, t.cognome + (t.numero !== null ? " #" + t.numero : "")));
   opts("fplayer", "tutti i giocatori", [...pl].sort((a, b) => a[1].localeCompare(b[1])));
   const order = ["Battuta", "Ricezione", "Alzata", "Attacco", "Pallonetto", "Free ball", "Muro", "Difesa"], sk = uniq(tc.map(t => t.tipo));
-  opts("fskill", "tutti i fondamentali", sk.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99 || a.localeCompare(b)).map(s => [s, s]));
+  const GL = { nerr: "Errore generico nostro", npt: "Punto generico nostro", oerr: "Errore generico avversario", opt: "Punto generico avversario" };
+  const gks = new Set(pts.map(p => genKind(p, SCOUT)).filter(Boolean));
+  opts("fskill", "tutti i fondamentali", sk.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99 || a.localeCompare(b)).map(s => [s, s])
+    .concat(Object.keys(GL).filter(k => gks.has(k)).map(k => ["g:" + k, GL[k]])));
   opts("fgrade", "tutti i voti", uniq(tc.map(t => t.voto)).filter(Boolean).sort().map(g => [g, g]));
   opts("fnskill", "qualsiasi fondamentale", sk.map(s => [s, s]));
   opts("fngrade", "qualsiasi voto", uniq(tc.map(t => t.voto)).filter(Boolean).sort().map(g => [g, g]));
@@ -2730,7 +2753,7 @@ function fillFilters() {
   $("fann").hidden = !tg.size;
   opts("fntag", "qualsiasi etichetta", tg.size ? [["*", "con qualche etichetta"]].concat([...tg].sort((a, b) => a[1].localeCompare(b[1], "it"))) : []);
   $("fntag").hidden = !tg.size;
-  opts("fwon", "chiunque segni", [["loc", "segnano i locali"], ["osp", "segnano gli ospiti"], ["err", "errore avversario"]]);
+  opts("fwon", "chiunque segni", [["loc", "segnano i locali"], ["osp", "segnano gli ospiti"], ["err", "errore avversario"], ["oerr", "errore generico avversario"], ["opt", "punto generico avversario"]]);
 }
 function applyFilters() {
   renderRows(); renderCine(); selStats();
