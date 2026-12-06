@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261202-1629">
+<meta name="vsv-versione" content="20261206-1506">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4874,10 +4874,19 @@ $("svexp").onclick = () => {
   let text;
   try { const d = LV.scout(withIds(LIVE)); text = ScoutLib.toDvw(ScoutLib.fromDvw(d.team, d.touchList, d.plist, [], d.dv)); }
   catch (err) { alert("Non riesco a esportare: " + err.message); return; }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([ScoutLib.dvwBytes(text)], { type: "application/octet-stream" }));
   // come i file di Volleyball Scout: il nome del file e' quello dell'avversario (VS lo usa come nome della partita)
   const base = ((LIVE.them || "").trim() || ("scout " + (LIVE.date || "")).trim()).replace(/[\\/:*?"<>|]+/g, "_");
+  if (APP() && APP().save_dvw) {                           // nell'app: un solo «Salva con nome», il .volleycut.json accanto
+    const by = ScoutLib.dvwBytes(text); let bin = "";
+    for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000));
+    APP().save_dvw(base, btoa(bin), JSON.stringify(LV.companion(LIVE), null, 1)).then(r => {
+      if (r && r.error) alert(r.error);
+      else if (r && r.path) alert("Salvati:\n" + r.path + (r.companion ? "\n" + r.companion : ""));
+    });
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ScoutLib.dvwBytes(text)], { type: "application/octet-stream" }));
   a.download = base + ".dvw"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   // file compagno per Volley Coach: istante del video ed etichette di ogni tocco, nell'ordine delle righe del .dvw
