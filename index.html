@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1811">
+<meta name="vsv-versione" content="20261206-1813">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2080,7 +2080,9 @@ const PosLib = (() => {
   // campo 18x9 in viewBox 0 0 200 110 (margine 10, 10 px al metro). opts: label(n) testo del pallino nostro,
   // color(snap, i) colore per esempio (vista sovrapposta), sel {i, k} pallino selezionato, r raggio
   function courtSvg(snaps, opts) {
-    const o = opts || {}, X = x => 10 + x * 10, Y = y => 10 + y * 10, r = o.r || 4.2;
+    // y disegnato dal basso: chi guarda la rete (verso destra) ha la zona 4 alla sua sinistra, cioe' in alto (y=9 nella
+    // meta' del fondo 1, come per le zone dei clic sul video)
+    const o = opts || {}, X = x => 10 + x * 10, Y = y => 10 + (9 - y) * 10, r = o.r || 4.2;
     let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110" class="poscourt">' +
       '<rect x="0" y="0" width="200" height="110" fill="#1d2a22"/><rect x="10" y="10" width="180" height="90" fill="#3d6b4a" stroke="#e8e8e8" stroke-width="1"/>' +
       '<line x1="70" y1="10" x2="70" y2="100" stroke="#e8e8e8" stroke-width=".6" stroke-dasharray="2 2"/>' +
