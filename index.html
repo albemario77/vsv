@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-2037">
+<meta name="vsv-versione" content="20261206-2045">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -279,7 +279,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         <div id="vposlu"></div>
         <label class="vposrow">Tocco <select id="vpostch"></select></label>
         <div id="vpostags" class="tagrow"></div>
-        <div class="vposrow"><button class="sm" id="vposdel" title="Togli il pallino scelto (Canc)">Togli</button><button class="sm" id="vposcmp" title="Confronto delle posizioni salvate">Confronta&hellip;</button><span style="flex:1"></span><button class="sm pri" id="vposok">Salva</button></div>
+        <div class="vposrow"><button class="sm" id="vposdel" title="Togli il pallino scelto (Canc)">Togli</button><button class="sm" id="vposcmp" title="Confronto delle posizioni salvate">Confronta&hellip;</button><button class="sm" id="vposrm" hidden title="Elimina questa posizione salvata">Elimina</button><span style="flex:1"></span><button class="sm pri" id="vposok">Salva</button></div>
       </div>
       <div id="vmet" hidden><span id="vmetmsg"></span><label>Rete <input type="number" id="vmetnet" step="0.01" min="1.5" max="2.7"> m</label><button class="sm" id="vmetno">Esci</button></div>
       <div id="vgrip" title="Trascina per ingrandire o ridurre il video (doppio clic: misura iniziale)"></div></div>
@@ -4215,6 +4215,7 @@ function posRender() {
   if (!POS) return;
   const us = POS.us = posUs(POS.pts, POS.t), found = posFound(POS.touch);
   $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
+  $("vposrm").hidden = POS.edit === null;
   $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel } });
   const used = new Set(POS.pts.map(p => p.n)), lu = posLineup(found);
   $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
@@ -4260,6 +4261,15 @@ document.body.appendChild($("vpos"));                       // fuori dal riquadr
 $("vgpos").onclick = () => (POS ? posEnd(false) : posStart());
 $("vposno").onclick = () => posEnd(false);
 $("vposok").onclick = () => posEnd(true);
+// eliminare una posizione salvata (dal pannello in correzione o dalla scheda del confronto)
+function posDelete(i) {
+  const s = (D.positions || [])[i];
+  if (!s || !confirm("Eliminare la posizione delle " + fmt(s.t) + "?")) return false;
+  D.positions = D.positions.filter((x, k) => k !== i);
+  store.save(); markDirty(true); renderRows(); renderCine();
+  return true;
+}
+$("vposrm").onclick = () => { if (POS && POS.edit !== null && posDelete(POS.edit)) { POS = null; $("vpos").hidden = true; $("vgpos").classList.remove("pri"); gridDraw(); } };
 $("vposdel").onclick = () => { if (POS && POS.sel !== null) { POS.pts.splice(POS.sel, 1); POS.sel = null; posRender(); gridDraw(); } };
 $("vposcourt").onclick = e => { const gk = e.target.closest && e.target.closest("g[data-k]"); if (!gk || !POS) return; const k = +gk.dataset.k; POS.sel = POS.sel === k ? null : k; posRender(); gridDraw(); };
 $("vposlu").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) posSetNum(+b.dataset.n); };
@@ -4325,7 +4335,7 @@ function posShow() {
   $("poscount").textContent = (POSV.at + 1) + "-" + (POSV.at + page.length) + " di " + n;
   $("posbody").innerHTML = page.map((x, j) => '<div class="poscard" data-j="' + j + '"><div class="posfr" title="Rivedi la clip"><span class="posnofr">' + fmt(x.snap.t) + "</span></div>" +
     PosLib.courtSvg([x.snap], {}) + '<div class="posinfo">' + esc(posInfo(x)) + "</div><div>" + posTags(x.snap.tags) +
-    ' <button class="sm" data-a="edit" title="Correggi le posizioni di questo esempio">Correggi</button></div></div>').join("");
+    ' <button class="sm" data-a="edit" title="Correggi le posizioni di questo esempio">Correggi</button> <button class="sm" data-a="del" title="Elimina questo esempio">Elimina</button></div></div>').join("");
   const key = POSV.at + "|" + POSV.per + "|" + n; $("posbody").dataset.k = key;
   (async () => { for (const [j, x] of page.entries()) {
     const url = await posFrame(x.snap.t);
@@ -4342,6 +4352,7 @@ $("posbody").onclick = e => {
   const card = e.target.closest(".poscard"); if (!card) return;
   const x = POSL[POSV.at + +card.dataset.j]; if (!x) return;
   if (e.target.closest('button[data-a="edit"]')) { $("posdlg").close(); posStart(x.i); return; }
+  if (e.target.closest('button[data-a="del"]')) { if (posDelete(x.i)) posShow(); return; }
   if (e.target.closest(".posfr")) {
     $("posdlg").close(); if (!cine) setCine(true);
     seek(x.snap.t - TW.pre); $("cposback").hidden = false; v.play().catch(() => {});
