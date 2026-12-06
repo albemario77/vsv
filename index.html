@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1755">
+<meta name="vsv-versione" content="20261206-1811">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4231,6 +4231,7 @@ function posSetNum(n) {
   POS.sel = nx >= 0 ? nx : null;
   posRender(); gridDraw();
 }
+document.body.appendChild($("vpos"));                       // fuori dal riquadro della revisione: si vede in ogni vista
 $("vgpos").onclick = () => (POS ? posEnd(false) : posStart());
 $("vposno").onclick = () => posEnd(false);
 $("vposok").onclick = () => posEnd(true);
