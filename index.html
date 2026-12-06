@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-2045">
+<meta name="vsv-versione" content="20261206-2055">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -28,9 +28,12 @@ dialog.stdlg{max-width:min(1200px,96vw);width:96vw;max-height:92vh}
 dialog.posdlg{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;padding:12px 16px;background:#0e0f10;color:#eee;border:0}
 .posdlg .poshead{gap:8px;align-items:center;flex-wrap:wrap}.posdlg h2{margin:0;font-size:18px}.posdlg .mut{color:#9a9a9a}
 .posdlg .mseg button.on{background:var(--acc);color:#fff}#posbody{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
-.poscard{flex:1 1 0;min-width:260px;max-width:min(620px,calc((100vh - 170px) / 1.12));display:flex;flex-direction:column;gap:6px}.poscard svg,.posover svg{width:100%;display:block;border-radius:6px}
+.poscard{flex:1 1 0;min-width:260px;max-width:min(620px,calc((100vh - 210px) / 1.15));display:flex;flex-direction:column;gap:6px}.poscard svg,.posover svg{width:100%;display:block;border-radius:6px}
 .posfr{cursor:pointer;aspect-ratio:16/9;background:#2b2f36;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}.posfr img{width:100%;height:100%;object-fit:cover}
 .posnofr{color:#aaa;font-size:14px}.posinfo{font-size:15px}.posover{width:min(100%,1100px)}.poslegend{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin-top:6px}
+#poswrap{display:flex;gap:14px;align-items:flex-start}#poswrap #posbody{flex:1;min-width:0}
+#possel{flex:0 0 260px;max-height:calc(100vh - 120px);overflow:auto;font-size:14px;border-right:1px solid #333;padding-right:8px}
+#possel label{display:flex;gap:6px;align-items:flex-start;padding:3px 0;cursor:pointer}#possel .tagp{font-size:12px}
 .poslegend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .stdlg .sthead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stdlg .sthead h2{margin:0}.stdlg .grow{flex:1}
 .stdlg .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.stdlg .seg button{border:0;border-radius:0}.stdlg .seg button.on{background:var(--acc);color:#fff}
@@ -575,9 +578,9 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <span class="mseg" id="posmode"><button data-m="side">Affiancate</button><button data-m="over">Sovrapposte</button></span>
     <span class="mseg" id="posper" title="Esempi per schermata"><button data-n="2">2</button><button data-n="3">3</button></span>
     <button class="sm" id="posprev" title="Indietro (freccia sinistra)">&#9664;</button><button class="sm" id="posnext" title="Avanti (freccia destra)">&#9654;</button>
-    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
+    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
   <p class="mut" id="posflt"></p>
-  <div id="posbody"></div>
+  <div id="poswrap"><div id="possel"></div><div id="posbody"></div></div>
 </dialog>
 <dialog id="stdlg" class="stdlg">
   <div class="row sthead"><h2>Statistiche</h2>
@@ -2469,7 +2472,7 @@ function renderCine() {
       (LIVE && LIVE.ev[w.tch.ev] ? '<button class="sm" data-a="ed" title="Correggi il tocco: giocatrice, fondamentale, voto, istante, zone">&#9998;</button>' : "") + "</div>").join("");
     $("clist").querySelectorAll(".ci").forEach(el => {
       const w = T[+el.dataset.i];
-      el.onclick = e => { if (e.target.closest("button")) return; playClip(w); };
+      el.onclick = e => { if (e.target.closest("button,input")) return; playClip(w); };
       el.querySelector('button[data-a="at"]').onclick = () => { sel = w; v.pause(); seek(w.tch.t); renderCine(); };
       const ed = el.querySelector('button[data-a="ed"]');
       if (ed) ed.onclick = () => { sel = w; v.pause(); openEvDlg(w.tch.ev); };
@@ -4165,10 +4168,17 @@ function posInClip(r) {
   return ps.map((s, k) => k).filter(k => ps[k].t >= r.start - 0.05 && ps[k].t <= r.end + 0.05);
 }
 const posMark = ks => (ks.length ? '<button class="sm posmk" data-a="pos" data-k="' + ks[0] + '" title="Posizioni dall&#39;alto segnate qui' + (ks.length > 1 ? " (" + ks.length + ")" : "") +
-  ': clic per vederle sul fotogramma">&#128205;' + (ks.length > 1 ? ks.length : "") + "</button>" : "");
+  ': clic per vederle sul fotogramma">&#128205;' + (ks.length > 1 ? ks.length : "") + "</button>" +
+  '<input type="checkbox" class="posck" data-ks="' + ks.join(",") + '"' + (posSelAll(ks) ? " checked" : "") + ' title="Da confrontare in «Posizioni…»' + (ks.length > 1 ? " (tutte le " + ks.length + " di questa clip)" : "") + '">' : "");
 function posMarkHook(el, before) {
   const b = el.querySelector('button[data-a="pos"]');
-  if (b) b.onclick = e => { e.stopPropagation(); if (before) before(); v.pause(); posStart(+b.dataset.k); };
+  if (b) b.onclick = e => {
+    e.stopPropagation(); if (before) before(); v.pause();
+    const ks = el.querySelector("input.posck").dataset.ks.split(",").map(Number);
+    if (ks.length > 1) { POSTMP = ks; POSV.mode = "side"; POSV.at = 0; posShow(); } else posStart(ks[0]);   // piu' posizioni nella clip: tutte affiancate
+  };
+  const c = el.querySelector("input.posck");
+  if (c) { c.onclick = e => e.stopPropagation(); c.onchange = () => { posSelToggle(c.dataset.ks.split(",").map(Number), c.checked); setTimeout(() => { renderRows(); renderCine(); }, 0); }; }
 }
 function posStart(edit) {
   if (!v.videoWidth) { alert("Carica prima il video."); return; }
@@ -4277,7 +4287,15 @@ $("vposlu").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && e.t
 // ---- confronto delle posizioni salvate: affiancate (2-3 per schermata) o sovrapposte su un campo, con i filtri di oggi
 const POSV = { mode: "side", per: 2, at: 0 };
 try { Object.assign(POSV, JSON.parse(localStorage.getItem("volleycut:posv") || "{}"), { at: 0 }); } catch (e) { /* valori di partenza */ }
-const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per })); } catch (e) { /* niente */ } };
+const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel })); } catch (e) { /* niente */ } };
+// posizioni scelte da confrontare (per istante): se ce n'e' almeno una, il confronto mostra solo quelle
+const POSSEL = new Set();
+const posKey = s => String(Math.round(s.t * 1000));
+function posSelClear() { POSSEL.clear(); }
+function posSelToggle(ks, on) {
+  ks.forEach(k => { const s = (D.positions || [])[k]; if (s) { if (on) POSSEL.add(posKey(s)); else POSSEL.delete(posKey(s)); } });
+}
+const posSelAll = ks => ks.length > 0 && ks.every(k => D.positions[k] && POSSEL.has(posKey(D.positions[k])));
 function posList() {
   const touchOn = Object.entries(FLT).some(([k, a]) => k !== "dir" && k !== "tag" && a.length);
   const touchF = (t, p) => { const tg = FLT.tag; FLT.tag = []; try { return touchPass(t, SCOUT.dv, p); } finally { FLT.tag = tg; } };
@@ -4311,14 +4329,27 @@ function posInfo(x) {
 }
 const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
 let POSL = [];
+let POSSIDE = [], POSTMP = null;                         // POSTMP: solo le posizioni di una clip (clic sul segno con il numero)
 function posShow() {
-  POSL = posList();
+  const filt = posList(), ps = D.positions || [];
+  const chosen = ps.map((snap, i) => ({ snap, i, found: posFound(snap.touch) })).filter(x => POSSEL.has(posKey(x.snap)));
+  const tmp = POSTMP ? ps.map((snap, i) => ({ snap, i, found: posFound(snap.touch) })).filter(x => POSTMP.includes(x.i)) : null;
+  POSL = tmp && tmp.length ? tmp : chosen.length ? chosen : filt;
+  const seen = new Set(filt.map(x => x.i));
+  POSSIDE = filt.concat(chosen.filter(x => !seen.has(x.i))).sort((a, b) => a.snap.t - b.snap.t);
+  $("possel").hidden = !!POSV.hideSel;
+  $("possel").innerHTML = '<div class="row" style="gap:4px;margin-bottom:4px"><button class="sm" id="posselall">tutte</button><button class="sm" id="posselnone">nessuna</button></div>' +
+    (POSSIDE.length ? POSSIDE.map((x, j) => '<label><input type="checkbox" data-j="' + j + '"' + (POSSEL.has(posKey(x.snap)) ? " checked" : "") + "><span>" + esc(posInfo(x)) + " " + posTags(x.snap.tags) + "</span></label>").join("")
+      : '<p class="mut">Nessuna posizione.</p>');
+  $("posselall").onclick = () => { posSelToggle(POSSIDE.map(x => x.i), true); POSTMP = null; POSV.at = 0; posShow(); renderRows(); renderCine(); };
+  $("posselnone").onclick = () => { posSelClear(); POSTMP = null; POSV.at = 0; posShow(); renderRows(); renderCine(); };
+  $("possel").querySelectorAll("input[data-j]").forEach(c => { c.onchange = () => { posSelToggle([POSSIDE[+c.dataset.j].i], c.checked); POSTMP = null; POSV.at = 0; posShow(); renderRows(); renderCine(); }; });
   if (!$("posdlg").open) $("posdlg").showModal();
   POSV.at = clamp(POSV.at, 0, Math.max(0, POSL.length - 1));
   $("posmode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === POSV.mode));
   $("posper").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.n === POSV.per));
   $("posper").hidden = $("posprev").hidden = $("posnext").hidden = POSV.mode !== "side";
-  $("posflt").textContent = fltOn() ? "Con i filtri scelti per le clip" : "";
+  $("posflt").textContent = tmp && tmp.length ? "Posizioni di questa clip (" + tmp.length + ")" : chosen.length ? "Solo le posizioni spuntate (" + chosen.length + ")" : fltOn() ? "Con i filtri scelti per le clip" : "";
   const n = POSL.length;
   if (!n) { $("poscount").textContent = ""; $("posbody").innerHTML = '<p class="mut">Nessuna posizione con questi filtri. Le posizioni si segnano con «Posizioni» sul video (Maiusc+P).</p>'; return; }
   if (POSV.mode === "over") {
@@ -4363,7 +4394,9 @@ $("posmode").onclick = e => { const b = e.target.closest("button[data-m]"); if (
 $("posper").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) { POSV.per = +b.dataset.n; POSV.at = Math.floor(POSV.at / POSV.per) * POSV.per; posvSave(); posShow(); } };
 $("posprev").onclick = () => posPage(-1);
 $("posnext").onclick = () => posPage(1);
-$("posclose").onclick = () => $("posdlg").close();
+$("posclose").onclick = () => { POSTMP = null; $("posdlg").close(); };
+$("posdlg").addEventListener("close", () => { POSTMP = null; });
+$("posselbtn").onclick = () => { POSV.hideSel = !POSV.hideSel; $("possel").hidden = POSV.hideSel; posvSave(); };
 $("posdlg").addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); posPage(-1); }
   else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); posPage(1); }
@@ -4456,8 +4489,8 @@ $("pospdf").onclick = async () => {
   f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { alert("Stampa non riuscita: " + e.message); } setTimeout(() => f.remove(), 60000); };
   document.body.appendChild(f);
 };
-$("scpos").onclick = () => { POSV.at = 0; posShow(); };
-$("vposcmp").onclick = () => { posEnd(false); POSV.at = 0; posShow(); };
+$("scpos").onclick = () => { POSTMP = null; POSV.at = 0; posShow(); };
+$("vposcmp").onclick = () => { posEnd(false); POSTMP = null; POSV.at = 0; posShow(); };
 $("vpostch").onchange = () => { if (!POS || !POS.touch) return; const x = $("vpostch").value; POS.touch = Object.assign({}, POS.touch, { i: x === "" ? null : +x }); posRender(); };
 $("vpostags").onclick = e => { const b = e.target.closest("button[data-j]"); if (b && POS) { e.stopPropagation(); POS.tags.splice(+b.dataset.j, 1); posRender(); } };
 $("vmetno").onclick = metEnd;
