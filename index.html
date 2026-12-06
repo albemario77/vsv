@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1506">
+<meta name="vsv-versione" content="20261206-1555">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -1121,7 +1121,11 @@ const ScoutLib = (function () {
     const issues = (extraIssues || []).slice();
     const points = plist.map(q => ({ set: q.set, n: q.loc + q.osp + 1, loc: q.loc, osp: q.osp, touches: [], missing: true, winner: q.w,
       gen: q.gen || null, rot: q.rot || "", lineup: q.lu || null, events: q.ev || null }));
-    plist.forEach((q, i) => { if (typeof q.t === "number") points[i].t = q.t; });   // istante di chiusura (scout fatto nella pagina)
+    plist.forEach((q, i) => {                                       // scout fatto nella pagina: istante ed evento che chiudono il
+      if (typeof q.t === "number") points[i].t = q.t;               // punto, etichette dell'evento generico
+      if (typeof q.ei === "number") points[i].ei = q.ei;
+      if (q.tags) points[i].tags = q.tags.slice();
+    });
     const at = new Map(points.map(p => [p.set + ":" + (p.n - 1), p]));
     for (const t of touchList) {
       const p = at.get(t.set + ":" + (t.loc + t.osp));
@@ -1590,6 +1594,7 @@ const ScoutLib = (function () {
         if (ours && e.r === "=" && !(lt && (lt.voto === "++" || lt.voto === "=")))   // come nella lettura dei .dvw: una riga "Errore generico"
           rally.push({ id: id++, tipo: "Errore generico", voto: "", cognome: "", numero: null, posG: "", posP: "P" + Rules.rot(rs), set, loc: score(rs).loc, osp: score(rs).osp, t: e.t, ev: i });
         close(won, [g1, g2], e.t, i);
+        if (Array.isArray(e.tags) && e.tags.length) out.plist[out.plist.length - 1].tags = e.tags.slice();   // etichette dell'evento generico
         return;
       }
       if (rally.length) out.issues.push("Set " + set + ": evento in mezzo a uno scambio (n. " + (i + 1) + ").");
@@ -1780,7 +1785,23 @@ const ScoutLib = (function () {
   const Live = { replay: liveReplay, tagKey, tagSummary, companion, fromDvw: liveFromDvw, scout: liveScout, header: liveHeader, code: liveCode, closes: liveCloses, roster: dvwRoster, clock: clockOf,
     zoneAt, zoneCenter, GEO, SAN: LIVE_SAN };
 
-  return { readXlsx, parseScout, buildPoints, fromTouches, loadScout, loadScoutFile, parseDvw, fromDvw, loadDvw, toDvw, dvwBytes, dvDetails, dvEval, dvFilterOptions, dvFixed, dvShown, dvMatch, ended, target,
+  // punto chiuso da un evento generico: "oerr" / "opt" errore / punto generico dell'avversario, "nerr" / "npt" errore /
+  // punto generico nostro, altrimenti null. side = la squadra dello scout ("loc" / "osp").
+  // Scout xlsx: punto senza righe (chi segna dice quale dei due) o riga "Errore generico". Scout .dvw e della pagina: evento
+  // generico che chiude il punto; il nostro attacco murato non conta come punto generico (il punto lo spiega il nostro tocco).
+  function genKind(p, side) {
+    const us = side || "loc";
+    if (p.missing && !p.gen) return !p.winner ? null : p.winner === us ? "oerr" : "opt";
+    if (p.gen && p.gen[0] === us) return p.gen[1] === "=" ? (p.winner && p.winner !== us ? "nerr" : null) : p.winner === us ? "npt" : null;
+    if (!p.gen) { const lt = p.touches[p.touches.length - 1]; return lt && lt.tipo === "Errore generico" && p.winner !== us ? "nerr" : null; }
+    if (p.gen[1] === "=") return p.winner === us ? "oerr" : null;
+    const lt = p.touches[p.touches.length - 1];
+    if (lt && lt.voto === "/" && (lt.tipo === "Attacco" || lt.tipo === "Pallonetto")) return null;
+    return p.winner && p.winner !== us ? "opt" : null;
+  }
+  const GEN_LABEL = { nerr: "Errore generico nostro", npt: "Punto generico nostro", oerr: "Errore generico avversario", opt: "Punto generico avversario" };
+
+  return { genKind, GEN_LABEL, readXlsx, parseScout, buildPoints, fromTouches, loadScout, loadScoutFile, parseDvw, fromDvw, loadDvw, toDvw, dvwBytes, dvDetails, dvEval, dvFilterOptions, dvFixed, dvShown, dvMatch, ended, target,
     effectiveClips, autoMatch, analyze, pointLabel, Rules, Live };
 })();
 
@@ -2268,15 +2289,16 @@ function tchPass(t, p) {
   return touchPass(t, TS().dv, p);
 }
 // evento generico del punto come voce dell'elenco dei tocchi: sempre, tranne quando i filtri lo escludono (altri fondamentali
-// scelti, oppure filtri che un evento generico non ha: giocatrice, voto, posizione, zone, dettagli, etichette)
-const GENL = { nerr: "Errore generico nostro", npt: "Punto generico nostro", oerr: "Errore generico avversario", opt: "Punto generico avversario" };
+// scelti, oppure filtri che un evento generico non ha: giocatrice, voto, posizione, zone, dettagli; le etichette si')
+// controllano su quelle dell'evento generico)
+const GENL = ScoutLib.GEN_LABEL;
 function genPass(p, S) {
   const k = genKind(p, S);
   if (!k || typeof p.t !== "number") return false;
   if (FLT.skill.length && !FLT.skill.includes("g:" + k)) return false;
   if (FLT.won.length && !FLT.won.some(w => w === "err" || w === k || (w !== "oerr" && w !== "opt" && p.winner === w))) return false;
-  if (["player", "grade", "pos", "det", "da", "a", "tag", "nskill", "ngrade", "ntag"].some(x => FLT[x].length)) return false;
-  return fin("set", String(p.set)) && fin("rot", p.rot);
+  if (["player", "grade", "pos", "det", "da", "a", "nskill", "ngrade", "ntag"].some(x => FLT[x].length)) return false;
+  return tagIn({ tags: p.tags }, FLT.tag) && fin("set", String(p.set)) && fin("rot", p.rot);
 }
 let tchCache = { key: "", list: [] };
 function tchList() {
@@ -2289,7 +2311,7 @@ function tchList() {
     list.push({ tch: t, p, start: Math.max(0, t.t - TW.pre), end: Math.min(DUR, t.t + TW.post) });
   }
   for (const p of S.points) if (genPass(p, S)) {
-    const t = { t: p.t, tipo: GENL[genKind(p, S)], voto: "", numero: null, cognome: "", gen: true };
+    const t = { t: p.t, tipo: GENL[genKind(p, S)], voto: "", numero: null, cognome: "", gen: true, ev: p.ei, tags: p.tags || [] };
     list.push({ tch: t, p, start: Math.max(0, t.t - TW.pre), end: Math.min(DUR, t.t + TW.post) });
   }
   list.sort((a, b) => a.tch.t - b.tch.t);
@@ -2700,20 +2722,8 @@ function relPass(t, p) {
 // etichetta del tocco: "" qualsiasi, "*" almeno una, altrimenti la chiave (ScoutLib.Live.tagKey)
 const tagIn = (t, L) => !L.length || L.some(f => f === "*" ? !!(t.tags && t.tags.length) : (t.tags || []).some(x => ScoutLib.Live.tagKey(x) === f));
 const tagPass = t => tagIn(t, FLT.tag);
-// punto chiuso da un evento generico: "oerr" / "opt" errore / punto generico dell'avversario, "nerr" / "npt" errore /
-// punto generico nostro, altrimenti null.
-// Scout xlsx: punto senza righe (chi segna dice quale dei due) o riga "Errore generico". Scout .dvw e della pagina: evento
-// generico che chiude il punto; il nostro attacco murato non conta come punto generico (il punto lo spiega il nostro tocco).
-function genKind(p, S) {
-  const us = S && S.side ? S.side : "loc";
-  if (p.missing && !p.gen) return !p.winner ? null : p.winner === us ? "oerr" : "opt";
-  if (p.gen && p.gen[0] === us) return p.gen[1] === "=" ? (p.winner && p.winner !== us ? "nerr" : null) : p.winner === us ? "npt" : null;
-  if (!p.gen) { const lt = p.touches[p.touches.length - 1]; return lt && lt.tipo === "Errore generico" && p.winner !== us ? "nerr" : null; }
-  if (p.gen[1] === "=") return p.winner === us ? "oerr" : null;
-  const lt = p.touches[p.touches.length - 1];
-  if (lt && lt.voto === "/" && (lt.tipo === "Attacco" || lt.tipo === "Pallonetto")) return null;
-  return p.winner && p.winner !== us ? "opt" : null;
-}
+// punto chiuso da un evento generico (vedi ScoutLib.genKind): "oerr" / "opt" / "nerr" / "npt" oppure null
+const genKind = (p, S) => ScoutLib.genKind(p, S && S.side ? S.side : "loc");
 const fltOn = () => Object.entries(FLT).some(([k, a]) => k !== "dir" && a.length);
 function passScout(r) {
   if (!SCOUT || !fltOn()) return true;
@@ -2726,7 +2736,7 @@ function passScout(r) {
     // eventi generici scelti tra i fondamentali ("g:" + genKind): valgono per il punto, se non ci sono filtri su giocatrice,
     // voto, posizione, zone, dettagli o etichette (gli eventi generici non li hanno)
     const gk = FLT.skill.filter(v => v.startsWith("g:"));
-    if (gk.length && gk.includes("g:" + genKind(p, SCOUT)) && !["player", "grade", "pos", "det", "da", "a", "tag", "nskill", "ngrade", "ntag"].some(k => FLT[k].length)) return true;
+    if (gk.length && gk.includes("g:" + genKind(p, SCOUT)) && tagIn({ tags: p.tags }, FLT.tag) && !["player", "grade", "pos", "det", "da", "a", "nskill", "ngrade", "ntag"].some(k => FLT[k].length)) return true;
     return p.touches.some(t => touchPass(t, SCOUT.dv, p));
   }
   return true;
@@ -2764,7 +2774,7 @@ function fillFilters() {
   opts("fdet", "ogni dettaglio", dets);
   $("fdet").hidden = !dets.length;
   $("fda").hidden = !zones("da").length; $("fa").hidden = !zones("a").length;
-  const tg = new Map(), ts = TS(); (ts ? ts.points.flatMap(p => p.touches) : tc).forEach(t => (t.tags || []).forEach(x => { const k = ScoutLib.Live.tagKey(x); if (k && !tg.has(k)) tg.set(k, x.trim()); }));
+  const tg = new Map(), ts = TS(); (ts ? ts.points.flatMap(p => p.touches.concat(p.tags ? [{ tags: p.tags }] : [])) : tc).forEach(t => (t.tags || []).forEach(x => { const k = ScoutLib.Live.tagKey(x); if (k && !tg.has(k)) tg.set(k, x.trim()); }));
   opts("fann", "ogni etichetta", tg.size ? [["*", "con qualche etichetta"]].concat([...tg].sort((a, b) => a[1].localeCompare(b[1], "it"))) : []);
   $("fann").hidden = !tg.size;
   opts("fntag", "qualsiasi etichetta", tg.size ? [["*", "con qualche etichetta"]].concat([...tg].sort((a, b) => a[1].localeCompare(b[1], "it"))) : []);
@@ -3090,14 +3100,14 @@ function showTouches(r, anchor) {
   if (dvw && !SCOUT.dvFixed) SCOUT.dvFixed = ScoutLib.dvFixed(SCOUT.touchList, SCOUT.dv);   // dettagli uguali per tutti: non si mostrano
   const fixed = SCOUT.dvFixed;
   const zn = p.touches.some(t => t.da || t.a);              // zone di partenza e arrivo: solo con lo scout .dvw
-  const tg = p.touches.some(t => t.tags && t.tags.length);   // etichette: solo scout fatto nella pagina
+  const tg = p.touches.some(t => t.tags && t.tags.length) || !!(p.tags && p.tags.length);   // etichette: solo scout fatto nella pagina
   const gk = genKind(p, SCOUT);
   const rows = p.touches.map((t, i) => "<tr><td>" + (i + 1) + "</td><td>" + esc(t.tipo) + "</td><td" + (ScoutLib.dvEval(t) ? ' title="' + esc(ScoutLib.dvEval(t)) + '"' : "") + ">" + esc(t.voto) + "</td><td>" + esc(t.cognome) +
     (t.numero !== null && t.numero !== undefined ? " (" + esc(t.numero) + ")" : "") + "</td><td>" + esc(t.posG) + "</td><td>" + esc(t.posP) + "</td>" +
     (zn ? "<td>" + (t.da || t.a ? esc(t.da || "?") + " &rarr; " + esc(t.a || "?") : "") + "</td>" : "") +
     (dvw ? "<td>" + esc(ScoutLib.dvShown(t, SCOUT.dv, fixed).map(d => d.l).join(", ")) + "</td>" : "") + (tg ? "<td>" + esc((t.tags || []).join(", ")) + "</td>" : "") + "</tr>").join("") +
     (gk && !(gk === "nerr" && p.touches.some(t => t.tipo === "Errore generico")) ? '<tr class="gen"><td>' + (p.touches.length + 1) + "</td><td><b>" + GENL[gk] + "</b></td><td></td><td></td><td></td><td>" + esc(p.rot || "") + "</td>" +
-      (zn ? "<td></td>" : "") + (dvw ? "<td></td>" : "") + (tg ? "<td></td>" : "") + "</tr>" : "");   // evento generico che chiude il punto
+      (zn ? "<td></td>" : "") + (dvw ? "<td></td>" : "") + (tg ? "<td>" + esc((p.tags || []).join(", ")) + "</td>" : "") + "</tr>" : "");   // evento generico che chiude il punto
   const gen = p.gen ? (p.gen[1] === "=" ? "errore generico " : "punto generico ") + (p.gen[0] === "loc" ? "dei locali" : "degli ospiti") : "";
   const lu = p.lineup ? '<p class="mut">In campo' + (p.rot ? " (palleggiatore in " + esc(p.rot) + ")" : "") + ": " +
     p.lineup.map((n, i) => "P" + (i + 1) + " " + (n === null ? "?" : "#" + n)).join(" &middot; ") + "</p>" : "";
@@ -4816,8 +4826,8 @@ function svLast() {
       '<button class="sm" data-a="now" title="L\'evento prende l\'istante a cui e\' fermo il video; i tocchi seguenti con istante stimato si spostano della stessa quantita\', fino al primo gia\' timbrato">All\'istante del video</button>' +
       '<button class="sm" data-a="ins" title="I prossimi tocchi si inseriscono prima di questo evento">Inserisci prima</button>' +
       '<button class="sm" data-a="del" title="Elimina (tasto Canc)">Elimina <kbd>Canc</kbd></button>' +
-      (e.k === "t" ? '<button class="sm" data-a="tags" title="Annotazioni sul tocco, per vedere se si ripetono">Etichette&hellip;</button>' : "") +
-      (e.k === "t" && svTagOpen === i ? '<div class="tagrow" id="svtags" style="flex-basis:100%"></div>' : "") + "</div>";
+      (e.k === "t" || e.k === "g" ? '<button class="sm" data-a="tags" title="Annotazioni sul tocco (o sull\'errore / punto generico), per vedere se si ripetono">Etichette&hellip;</button>' : "") +
+      ((e.k === "t" || e.k === "g") && svTagOpen === i ? '<div class="tagrow" id="svtags" style="flex-basis:100%"></div>' : "") + "</div>";
     return h;
   };
   const idx = LIVE.ev.map((e, i) => i).reverse();
