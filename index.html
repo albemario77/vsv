@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1709">
+<meta name="vsv-versione" content="20261206-1714">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2911,12 +2911,12 @@ function stPartita() {
   }
   const rots = Object.keys(m.byRot).filter(r => /^P[1-6]$/.test(r)).sort();
   if (rots.length) {
-    h += "<h3>Rotazioni (efficienza &middot; positivit&agrave;; in rosso la peggiore)</h3><table><tr><th>Rotazione</th>" + SL.FUNDS.map(f => "<th>" + SL.LABEL[f] + "</th>").join("") + "</tr>" +
+    h += "<h3>Rotazioni (in rosso la peggiore)</h3><table><tr><th>Rotazione</th>" + SL.FUNDS.map(f => "<th>" + SL.LABEL[f] + "<br>tot &middot; pos &middot; eff</th>").join("") + "</tr>" +
       rots.map(r => "<tr><td" + stAttr(Object.assign(stBase(), { rot: [r] })) + "><b>" + r + "</b></td>" + SL.FUNDS.map(f => {
         const c = m.byRot[r][f];
         if (!c || !c.tot) return "<td></td>";
         const e = SL.efficiency(c, f);
-        return '<td class="' + (SL.worstRotation(m.byRot, f) === r ? "worst " : "") + effCls(e) + '"' + stAttr(Object.assign(stBase(), { rot: [r], skill: SL.TIPI[f] })) + ">" + pctS(e) + " &middot; " + pctS(SL.positivity(c)) + '<span class="pc">(' + c.tot + ")</span></td>";
+        return '<td class="' + (SL.worstRotation(m.byRot, f) === r ? "worst" : "") + '"' + stAttr(Object.assign(stBase(), { rot: [r], skill: SL.TIPI[f] })) + ">" + c.tot + " &middot; " + pctS(SL.positivity(c)) + ' &middot; <span class="' + effCls(e) + '">' + pctS(e) + "</span></td>";
       }).join("") + "</tr>").join("") + "</table>";
   }
   return h;
