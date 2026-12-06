@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1653">
+<meta name="vsv-versione" content="20261206-1709">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2864,8 +2864,8 @@ function stSets() {
   const M = sets.map(x => SL.matchStats(SCOUT.points, SCOUT.side, Object.assign({}, o, { set: x })));
   const fin = x => { const r = (SCOUT.sets || []).find(y => String(y.set) === String(x)); return r ? " " + r.final[side] + "-" + r.final[1 - side] : ""; };
   const lus = sets.map(x => { const p = SCOUT.points.find(q => q.set === x && q.lineup); return p ? p.lineup : null; });
-  let h = "<h3>Confronto tra i set (efficienza &middot; positivit&agrave;; tra parentesi i tocchi; verde il set migliore, rosso il peggiore)</h3><table><tr><th>Fondamentale</th>" +
-    sets.map(x => "<th>Set " + esc(x) + fin(x) + "</th>").join("") + "</tr>";
+  let h = "<h3>Confronto tra i set (verde il set migliore, rosso il peggiore)</h3><table><tr><th>Fondamentale</th>" +
+    sets.map(x => "<th>Set " + esc(x) + fin(x) + "<br>tot &middot; pos &middot; eff</th>").join("") + "</tr>";
   if (lus.some(Boolean)) h += "<tr><td>In campo</td>" + lus.map((lu, i) => '<td class="lu">' + (lu ? lu.map(n => {
     const nuova = i > 0 && lus[i - 1] && n !== null && !lus[i - 1].includes(n);
     return '<span' + (nuova ? ' class="chg" title="non era in campo all&#39;inizio del set prima"' : "") + ">" + (n === null ? "?" : esc(n)) + "</span>";
@@ -2875,8 +2875,8 @@ function stSets() {
     const best = ok.length > 1 ? Math.max(...ok) : null, worst = ok.length > 1 ? Math.min(...ok) : null;
     return "<tr><td><b>" + label + "</b></td>" + cs.map((c, i) => {
       if (!c || !c.tot) return "<td></td>";
-      const e = ef[i], cl = (best !== worst && e === best ? "best " : best !== worst && e === worst ? "worst " : "") + effCls(e);
-      return '<td class="' + cl + '"' + stAttr(Object.assign(stBase(), { set: [String(sets[i])], skill: tipi }, extra || {})) + ">" + pctS(e) + " &middot; " + pctS(SL.positivity(c)) + '<span class="pc">(' + c.tot + ")</span></td>";
+      const e = ef[i], cl = best !== worst && e === best ? "best" : best !== worst && e === worst ? "worst" : "";
+      return '<td class="' + cl + '"' + stAttr(Object.assign(stBase(), { set: [String(sets[i])], skill: tipi }, extra || {})) + ">" + c.tot + " &middot; " + pctS(SL.positivity(c)) + ' &middot; <span class="' + effCls(e) + '">' + pctS(e) + "</span></td>";
     }).join("") + "</tr>";
   };
   h += SL.FUNDS.map(f => row(SL.LABEL[f], m => m.team[f], f, SL.TIPI[f])).join("") +
