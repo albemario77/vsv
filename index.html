@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1813">
+<meta name="vsv-versione" content="20261206-2037">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2410,7 +2410,8 @@ function genPass(p, S) {
 let tchCache = { key: "", list: [] };
 function tchList() {
   if (!tchAvail()) return [];
-  const S = TS(), key = JSON.stringify(FLT) + "|" + TW.pre + "|" + TW.post;
+  const posOnly = cine && $("cfilter").value === "tchpos";
+  const S = TS(), key = JSON.stringify(FLT) + "|" + TW.pre + "|" + TW.post + (posOnly ? "|" + JSON.stringify((D.positions || []).map(s => [s.t, s.touch])) : "");
   if (tchCache.scout === S && tchCache.key === key) return tchCache.list;
   const list = [];
   for (const p of S.points) for (const t of p.touches) {
@@ -2422,12 +2423,13 @@ function tchList() {
     list.push({ tch: t, p, start: Math.max(0, t.t - TW.pre), end: Math.min(DUR, t.t + TW.post) });
   }
   list.sort((a, b) => a.tch.t - b.tch.t);
+  if (posOnly) list.splice(0, list.length, ...list.filter(w => posOfTouch(w).length));
   tchCache = { scout: S, key, list };
   return list;
 }
 const tchLabel = w => { const t = w.tch; if (t.gen) return ScoutLib.pointLabel(w.p) + " · " + t.tipo; return ScoutLib.pointLabel(w.p) + " · #" + t.numero + " " + (t.cognome || "") + " · " + t.tipo + " " + t.voto +
   (t.da || t.a ? " " + (t.da || "?") + "→" + (t.a || "?") : ""); };
-const tchMode = () => cine && $("cfilter").value === "tch";
+const tchMode = () => cine && ($("cfilter").value === "tch" || $("cfilter").value === "tchpos");
 // finestre per il minivideo: quelle sovrapposte si uniscono
 function tchMerged() {
   const out = [];
@@ -2451,7 +2453,7 @@ function renderCine() {
   if ($("tchdlg").classList.contains("hov")) hideTouches();      // i chip "tocchi" dell'elenco stanno per essere ricreati
   const cf = $("cfilter"), cur = cf.value || (tchAvail() ? "tch" : "keep");
   const tags = [...new Set(R.map(r => (r.tag || "").trim()).filter(Boolean))].sort();
-  cf.innerHTML = (tchAvail() ? '<option value="tch">Tocchi filtrati (scout fatto nella pagina)</option>' : "") +
+  cf.innerHTML = (tchAvail() ? '<option value="tch">Tocchi filtrati (scout fatto nella pagina)</option><option value="tchpos">Tocchi con posizioni dall&#39;alto</option>' : "") +
     '<option value="keep">Clip con Tieni</option><option value="sel">Selezionate</option><option value="dub">Dubbi</option><option value="all">Tutte</option>' +
     tags.map(t => '<option value="tag:' + esc(t) + '">Etichetta: ' + esc(t) + "</option>").join("");
   cf.value = [...cf.options].some(o => o.value === cur) ? cur : "keep";
@@ -2463,7 +2465,7 @@ function renderCine() {
     const T = tchList();
     $("ccount").textContent = T.length + " tocchi";
     $("clist").innerHTML = T.map((w, i) => '<div class="ci' + (w === sel ? " on" : "") + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="mut">' + fmt(w.tch.t) +
-      '</span><span class="tl">' + esc(tchLabel(w)) + '</span><button class="sm" data-a="at" title="Video fermo all\'istante del tocco (per la foto)">&#9208;</button>' +
+      '</span><span class="tl">' + esc(tchLabel(w)) + '</span>' + posMark(posOfTouch(w)) + '<button class="sm" data-a="at" title="Video fermo all\'istante del tocco (per la foto)">&#9208;</button>' +
       (LIVE && LIVE.ev[w.tch.ev] ? '<button class="sm" data-a="ed" title="Correggi il tocco: giocatrice, fondamentale, voto, istante, zone">&#9998;</button>' : "") + "</div>").join("");
     $("clist").querySelectorAll(".ci").forEach(el => {
       const w = T[+el.dataset.i];
@@ -2471,6 +2473,7 @@ function renderCine() {
       el.querySelector('button[data-a="at"]').onclick = () => { sel = w; v.pause(); seek(w.tch.t); renderCine(); };
       const ed = el.querySelector('button[data-a="ed"]');
       if (ed) ed.onclick = () => { sel = w; v.pause(); openEvDlg(w.tch.ev); };
+      posMarkHook(el, () => { sel = w; });
     });
     const on = $("clist").querySelector(".ci.on"); if (on) on.scrollIntoView({ block: "nearest" });
     syncBar();
@@ -2481,7 +2484,7 @@ function renderCine() {
   $("clist").innerHTML = P.map((r, i) => '<div class="ci' + (r === sel ? " on" : "") + (r.keep ? "" : " off") + '" data-i="' + i + '">' +
     '<span class="n">' + (i + 1) + '</span><span class="t">' + fmt(r.start) + '</span><span class="mut">' + (r.end - r.start).toFixed(0) + ' s</span><span class="sc">' +
     (SCOUT && r.sp ? esc(ScoutLib.pointLabel(SCOUT.points[r.sp - 1])) : "") + '</span>' +
-    (SCOUT && r.sp && SCOUT.points[r.sp - 1] ? '<button class="sm" data-a="tch" title="Tocchi del punto">tocchi</button>' : "") +
+    (SCOUT && r.sp && SCOUT.points[r.sp - 1] ? '<button class="sm" data-a="tch" title="Tocchi del punto">tocchi</button>' : "") + posMark(posInClip(r)) +
     '<span class="tg">' + esc(r.tag || "") + '</span><label title="Tieni"><input type="checkbox" class="k" ' + (r.keep ? "checked" : "") + '></label>' +
     '<label title="Seleziona per il minivideo"><input type="checkbox" class="s" ' + (r.sel ? "checked" : "") + "></label></div>").join("");
   $("clist").querySelectorAll(".ci").forEach(el => {
@@ -2489,6 +2492,7 @@ function renderCine() {
     el.onclick = e => { if (!e.target.closest("input,label,button")) playClip(r); };
     const tb = el.querySelector('button[data-a="tch"]');
     if (tb) { tb.onclick = () => showTouches(r); hoverTouches(tb, () => r); }
+    posMarkHook(el, () => { sel = r; });
     el.querySelector("input.k").onchange = e => { r.keep = e.target.checked; touch(r); changed(); };
     el.querySelector("input.s").onchange = e => { r.sel = e.target.checked; changed(); };
   });
@@ -3292,14 +3296,15 @@ function renderRows() {
       '<td><input type="text" list="tags" value="' + (r.tag || "").replace(/"/g, "&quot;") + '"></td>' +
       '<td><button class="sm" data-a="s-">-0.5</button> <button class="sm" data-a="s+">+0.5</button> <button class="sm" data-a="sn">= ora</button></td>' +
       '<td><button class="sm" data-a="e-">-0.5</button> <button class="sm" data-a="e+">+0.5</button> <button class="sm" data-a="en">= ora</button></td>' +
-      '<td><button class="sm" data-a="play">&#9654;</button> <button class="sm" data-a="del">elimina</button></td>';
+      '<td><button class="sm" data-a="play">&#9654;</button> <button class="sm" data-a="del">elimina</button>' + posMark(posInClip(r)) + "</td>";
     tr.onclick = e => { if (e.target.closest("button,input")) return; select(r, true); };
     const spi = tr.querySelector("input.sp");
     if (spi) spi.onchange = e => { const n = parseInt(e.target.value, 10); if (n >= 1 && n <= SCOUT.points.length) r.sp = n; else delete r.sp; r.spm = true; changed(); };
     tr.querySelector("input.k").onchange = e => { r.keep = e.target.checked; touch(r); changed(); };
     tr.querySelector("input.s").onchange = e => { r.sel = e.target.checked; changed(false); tr.classList.toggle("sel", r === sel); };
     tr.querySelector('input[type=text]').onchange = e => { r.tag = e.target.value.trim(); touch(r); changed(false); };
-    tr.querySelectorAll("button").forEach(b => { b.onclick = () => act(r, b.dataset.a); if (b.dataset.a === "tch") hoverTouches(b, () => r); });
+    tr.querySelectorAll("button").forEach(b => { if (b.dataset.a !== "pos") b.onclick = () => act(r, b.dataset.a); if (b.dataset.a === "tch") hoverTouches(b, () => r); });
+    posMarkHook(tr, () => { sel = r; });
     body.appendChild(tr);
   });
 }
@@ -4148,6 +4153,23 @@ function posGuessTouch(t) {                                // tocco con istante 
   return p ? { set: p.set, loc: p.loc, osp: p.osp, i: null } : null;
 }
 const posFound = touch => (SCOUT ? PosLib.findTouch(SCOUT.points, touch) : null);
+// segno 📍 negli elenchi: posizioni salvate legate a un tocco (stesso set, punteggio e tocco del punto) o dentro una clip
+function posOfTouch(w) {
+  const ps = D.positions || [];
+  if (!ps.length || !w || !w.p || !w.tch || w.tch.gen) return [];
+  const i = w.p.touches.indexOf(w.tch);
+  return ps.map((s, k) => k).filter(k => { const t = ps[k].touch; return !!t && t.i === i && String(t.set) === String(w.p.set) && t.loc === w.p.loc && t.osp === w.p.osp; });
+}
+function posInClip(r) {
+  const ps = D.positions || [];
+  return ps.map((s, k) => k).filter(k => ps[k].t >= r.start - 0.05 && ps[k].t <= r.end + 0.05);
+}
+const posMark = ks => (ks.length ? '<button class="sm posmk" data-a="pos" data-k="' + ks[0] + '" title="Posizioni dall&#39;alto segnate qui' + (ks.length > 1 ? " (" + ks.length + ")" : "") +
+  ': clic per vederle sul fotogramma">&#128205;' + (ks.length > 1 ? ks.length : "") + "</button>" : "");
+function posMarkHook(el, before) {
+  const b = el.querySelector('button[data-a="pos"]');
+  if (b) b.onclick = e => { e.stopPropagation(); if (before) before(); v.pause(); posStart(+b.dataset.k); };
+}
 function posStart(edit) {
   if (!v.videoWidth) { alert("Carica prima il video."); return; }
   if (CAL) return;
@@ -4171,6 +4193,7 @@ function posEnd(save) {
     store.save(); markDirty(true);
   }
   POS = null; $("vpos").hidden = true; $("vgpos").classList.remove("pri"); gridDraw();
+  if (save) { renderRows(); renderCine(); }
   if (save && typeof posShow === "function" && $("posdlg") && $("posdlg").open) posShow();
 }
 function posClick(q, shift) {
