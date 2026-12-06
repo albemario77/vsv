@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1714">
+<meta name="vsv-versione" content="20261206-1755">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -25,6 +25,13 @@ body:not(.inapp) .apponly{display:none}
 .altro>.menu button{text-align:left}
 .altro>.menu .sep{border-top:1px solid var(--line);margin:2px 0}
 dialog.stdlg{max-width:min(1200px,96vw);width:96vw;max-height:92vh}
+dialog.posdlg{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;padding:12px 16px;background:#0e0f10;color:#eee;border:0}
+.posdlg .poshead{gap:8px;align-items:center;flex-wrap:wrap}.posdlg h2{margin:0;font-size:18px}.posdlg .mut{color:#9a9a9a}
+.posdlg .mseg button.on{background:var(--acc);color:#fff}#posbody{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.poscard{flex:1 1 0;min-width:260px;max-width:min(620px,calc((100vh - 170px) / 1.12));display:flex;flex-direction:column;gap:6px}.poscard svg,.posover svg{width:100%;display:block;border-radius:6px}
+.posfr{cursor:pointer;aspect-ratio:16/9;background:#2b2f36;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}.posfr img{width:100%;height:100%;object-fit:cover}
+.posnofr{color:#aaa;font-size:14px}.posinfo{font-size:15px}.posover{width:min(100%,1100px)}.poslegend{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin-top:6px}
+.poslegend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .stdlg .sthead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stdlg .sthead h2{margin:0}.stdlg .grow{flex:1}
 .stdlg .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.stdlg .seg button{border:0;border-radius:0}.stdlg .seg button.on{background:var(--acc);color:#fff}
 .stdlg table{border-collapse:collapse;margin:6px 0 14px}.stdlg th,.stdlg td{padding:3px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -49,7 +56,11 @@ video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vgbar:hover{opacity:1}
 #vcal,#vmet{position:absolute;left:6px;top:40px;max-width:calc(100% - 12px);z-index:3;background:rgba(0,0,0,.78);color:#fff;padding:6px 8px;border-radius:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #vcal[hidden]{display:none}
-#vmet[hidden]{display:none}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
+#vmet[hidden]{display:none}
+#vpos{position:fixed;right:8px;top:56px;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 70px);overflow:auto;z-index:30;background:rgba(18,19,21,.96);color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+#vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:12px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
+#vposcourt svg{width:100%;display:block;border-radius:4px}#vposlu{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposlu button.on{opacity:.45}
+#vpos .vposrow{display:flex;gap:6px;align-items:center}#vpos select{flex:1;min-width:0}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
 #vzoom.on{cursor:grab}
 #vzoom.drag{cursor:grabbing}
 #v{height:var(--vh,26vh);max-height:none}
@@ -259,8 +270,17 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
 <div id="top">
   <div id="vwrap">
     <div id="vbox"><video id="v" controls preload="metadata"></video><canvas id="vzc"></canvas><canvas id="vgc"></canvas><div id="vzoom" title="Rotella: zoom sulla zona. Trascina: sposta. Doppio clic: immagine intera. Clic: play/pausa"></div>
-      <div id="vgbar"><button class="sm" id="vgon" title="Griglia del campo con le zone (G)">Griglia</button><button class="sm" id="vgset" title="Segna a mano angoli, rete e linee dei 3 m: la griglia si calcola da li'">Segna il campo&hellip;</button><button class="sm" id="vgmet" title="Metro verticale: altezza sopra il pavimento di un punto del video, per esempio salto o mani in schiacciata (H)">Metro</button></div>
+      <div id="vgbar"><button class="sm" id="vgon" title="Griglia del campo con le zone (G)">Griglia</button><button class="sm" id="vgset" title="Segna a mano angoli, rete e linee dei 3 m: la griglia si calcola da li'">Segna il campo&hellip;</button><button class="sm" id="vgmet" title="Metro verticale: altezza sopra il pavimento di un punto del video, per esempio salto o mani in schiacciata (H)">Metro</button><button class="sm" id="vgpos" title="Posizioni dall'alto: clic sui piedi delle giocatrici nel fotogramma fermo (Maiusc+P)">Posizioni</button></div>
       <div id="vcal" hidden><span id="vcalmsg"></span><button class="sm" id="vcalskip">Non si vede</button><button class="sm" id="vcalback">Indietro</button><button class="sm pri" id="vcalok">Fine</button><button class="sm" id="vcalno">Annulla</button></div>
+      <div id="vpos" hidden>
+        <div class="vposhd"><b>Posizioni</b> <span id="vpost"></span><button class="sm" id="vposno" title="Chiudi senza salvare (Esc)">&times;</button></div>
+        <p class="mut" id="vposmsg">Clic sui piedi: nostra &middot; Maiusc+clic: avversaria. Clic su un pallino qui sotto per sceglierlo.</p>
+        <div id="vposcourt"></div>
+        <div id="vposlu"></div>
+        <label class="vposrow">Tocco <select id="vpostch"></select></label>
+        <div id="vpostags" class="tagrow"></div>
+        <div class="vposrow"><button class="sm" id="vposdel" title="Togli il pallino scelto (Canc)">Togli</button><button class="sm" id="vposcmp" title="Confronto delle posizioni salvate">Confronta&hellip;</button><span style="flex:1"></span><button class="sm pri" id="vposok">Salva</button></div>
+      </div>
       <div id="vmet" hidden><span id="vmetmsg"></span><label>Rete <input type="number" id="vmetnet" step="0.01" min="1.5" max="2.7"> m</label><button class="sm" id="vmetno">Esci</button></div>
       <div id="vgrip" title="Trascina per ingrandire o ridurre il video (doppio clic: misura iniziale)"></div></div>
     <div id="side">
@@ -350,6 +370,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <button class="sm" id="scdet" title="Scollega solo questa clip">scollega</button>
     <button class="sm" id="screp">Rapporto&hellip;</button>
     <button class="sm" id="scstat" title="Statistiche come in Volley Coach: ogni numero si clicca e partono le clip di quei tocchi">Statistiche&hellip;</button>
+    <button class="sm" id="scpos" title="Confronto delle posizioni dall'alto segnate sui fotogrammi, con i filtri scelti">Posizioni&hellip;</button>
   </div>
   <div class="row" id="scflt" hidden>
     <span class="mut">Filtra le clip per scout:</span>
@@ -391,6 +412,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
       </div>
       <div class="row">
         <button id="cstback" hidden title="Torna alle statistiche, con la stessa scheda, set e atleta">&larr; Statistiche</button>
+        <button id="cposback" hidden title="Torna al confronto delle posizioni">&larr; Posizioni</button>
         <b id="ctitle"></b>
         <label class="clipctl">Etichetta <input type="text" list="tags" id="ctag"></label>
         <label class="clipctl"><input type="checkbox" id="ckeep"> Tieni</label>
@@ -547,6 +569,15 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
   <div id="sbody"></div>
   <div class="row"><button class="pri" id="sclose">Chiudi</button>
     <button id="sexp" hidden title="Riscrive lo scout in un file .dvw da importare in Volleyball Scout">Esporta .dvw</button></div>
+</dialog>
+<dialog id="posdlg" class="posdlg">
+  <div class="row poshead"><h2>Posizioni</h2><span id="poscount" class="mut"></span>
+    <span class="mseg" id="posmode"><button data-m="side">Affiancate</button><button data-m="over">Sovrapposte</button></span>
+    <span class="mseg" id="posper" title="Esempi per schermata"><button data-n="2">2</button><button data-n="3">3</button></span>
+    <button class="sm" id="posprev" title="Indietro (freccia sinistra)">&#9664;</button><button class="sm" id="posnext" title="Avanti (freccia destra)">&#9654;</button>
+    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
+  <p class="mut" id="posflt"></p>
+  <div id="posbody"></div>
 </dialog>
 <dialog id="stdlg" class="stdlg">
   <div class="row sthead"><h2>Statistiche</h2>
@@ -1997,6 +2028,79 @@ const MobLib = (() => {
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = MobLib;
 
+// Posizioni dall'alto: calcoli senza interfaccia (campo, tocco legato, filtro, colori, campetto SVG).
+// Campo in metri: x 0-18 lungo il campo (fondo 1 a x=0, rete a x=9), y 0-9 lungo la rete.
+// Un esempio: { t, touch: {set, loc, osp, i} | null, us: 1|2 (meta' nostra), pts: [{x, y, s: "n"|"a", n}], tags: [] }
+const PosLib = (() => {
+  const PAL = ["#34c759", "#ff3b30", "#0a84ff", "#ffcc00", "#bf5af2", "#ff9f0a"], GREY = "#8e8e93";
+
+  // nostra meta' sempre a sinistra: se eravamo nella meta' del fondo 2 si ruota di 180 gradi (la zona 4 resta a sinistra
+  // di chi guarda la rete)
+  const norm = snap => snap.pts.map(p => (snap.us === 2 ? Object.assign({}, p, { x: 18 - p.x, y: 9 - p.y }) : Object.assign({}, p)));
+
+  function usSide(pts) {
+    const ours = (pts || []).filter(p => p.s === "n");
+    if (!ours.length) return 1;
+    return ours.filter(p => p.x < 9).length * 2 >= ours.length ? 1 : 2;
+  }
+
+  // tocco dello scout con istante piu' vicino prima di T (tolleranza 0,2 s)
+  function touchAt(points, T) {
+    let best = null;
+    for (const p of points || []) {
+      p.touches.forEach((t, i) => {
+        if (typeof t.t === "number" && t.t <= T + 0.2 && (!best || t.t >= best.tt)) best = { tt: t.t, key: { set: p.set, loc: p.loc, osp: p.osp, i } };
+      });
+    }
+    return best ? best.key : null;
+  }
+
+  function findTouch(points, key) {
+    if (!key) return null;
+    const p = (points || []).find(q => String(q.set) === String(key.set) && q.loc === key.loc && q.osp === key.osp);
+    if (!p) return null;
+    return { p, t: typeof key.i === "number" && p.touches[key.i] ? p.touches[key.i] : null };
+  }
+
+  // senza filtri sui tocchi conta solo l'etichetta dell'esempio; con i filtri serve il tocco legato
+  function pass(snap, found, touchFilter, tagFilter, touchFiltersOn) {
+    if (!touchFiltersOn) return !!tagFilter(snap.tags || []);
+    if (!found || !found.t || !touchFilter(found.t, found.p)) return false;
+    return !!(tagFilter(snap.tags || []) || tagFilter(found.t.tags || []));
+  }
+
+  function colors(snaps, tagKey) {
+    const key = tagKey || (x => x), n = new Map();
+    (snaps || []).forEach(s => (s.tags || []).forEach(x => { const k = key(x); if (k) n.set(k, (n.get(k) || 0) + 1); }));
+    const order = [...n.keys()].sort((a, b) => n.get(b) - n.get(a));
+    return new Map(order.map((k, i) => [k, i < PAL.length ? PAL[i] : GREY]));
+  }
+
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  // campo 18x9 in viewBox 0 0 200 110 (margine 10, 10 px al metro). opts: label(n) testo del pallino nostro,
+  // color(snap, i) colore per esempio (vista sovrapposta), sel {i, k} pallino selezionato, r raggio
+  function courtSvg(snaps, opts) {
+    const o = opts || {}, X = x => 10 + x * 10, Y = y => 10 + y * 10, r = o.r || 4.2;
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110" class="poscourt">' +
+      '<rect x="0" y="0" width="200" height="110" fill="#1d2a22"/><rect x="10" y="10" width="180" height="90" fill="#3d6b4a" stroke="#e8e8e8" stroke-width="1"/>' +
+      '<line x1="70" y1="10" x2="70" y2="100" stroke="#e8e8e8" stroke-width=".6" stroke-dasharray="2 2"/>' +
+      '<line x1="130" y1="10" x2="130" y2="100" stroke="#e8e8e8" stroke-width=".6" stroke-dasharray="2 2"/>' +
+      '<line x1="100" y1="6" x2="100" y2="104" stroke="#fff" stroke-width="1.6"/>';
+    (snaps || []).forEach((snap, i) => norm(snap).forEach((p, k) => {
+      const col = o.color ? o.color(snap, i) : p.s === "n" ? "#f0c419" : "#e5534b", on = o.sel && o.sel.i === i && o.sel.k === k;
+      const rr = p.s === "n" ? r : r * 0.8, lab = p.s === "n" && p.n !== null && p.n !== undefined ? (o.label ? o.label(p.n) : String(p.n)) : "";
+      s += '<g data-i="' + i + '" data-k="' + k + '" style="cursor:pointer"><circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="' + rr +
+        '" fill="' + col + '" stroke="' + (on ? "#fff" : "#000") + '" stroke-width="' + (on ? 1.4 : 0.6) + '"/>' +
+        (lab ? '<text x="' + X(p.x).toFixed(1) + '" y="' + (Y(p.y) + 1.6).toFixed(1) + '" font-size="' + (lab.length > 2 ? 2.6 : 4.4) +
+          '" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" fill="#000">' + esc(lab) + "</text>" : "") + "</g>";
+    }));
+    return s + "</svg>";
+  }
+
+  return { norm, usSide, touchAt, findTouch, pass, colors, courtSvg, PAL, GREY };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = PosLib;
+
 // Segmentazione dei rally da fischi e movimento: stessa logica di volleycut/segmentation.py,
 // sulle misure di movimento a intervalli (il massimo di ogni secondo salvato nella pagina).
 // Funzioni pure. Non deve contenere la sequenza di chiusura dello script.
@@ -2203,7 +2307,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sorted = () => R.sort((a, b) => a.start - b.start || a.end - b.end);
 const kept = () => sorted().filter(r => r.keep);
 const store = {
-  save() { try { localStorage.setItem(KEY, JSON.stringify(R)); localStorage.setItem(KEY + ":scout", SCOUT_IMP ? JSON.stringify(scoutMeta()) : ""); localStorage.setItem(KEY + ":del", JSON.stringify(D.deleted || [])); localStorage.setItem(KEY + ":live", LIVE ? JSON.stringify(LIVE) : ""); localStorage.setItem(KEY + ":court", D.court ? JSON.stringify(D.court) : ""); } catch (e) {} },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(R)); localStorage.setItem(KEY + ":scout", SCOUT_IMP ? JSON.stringify(scoutMeta()) : ""); localStorage.setItem(KEY + ":del", JSON.stringify(D.deleted || [])); localStorage.setItem(KEY + ":live", LIVE ? JSON.stringify(LIVE) : ""); localStorage.setItem(KEY + ":court", D.court ? JSON.stringify(D.court) : ""); localStorage.setItem(KEY + ":pos", D.positions && D.positions.length ? JSON.stringify(D.positions) : ""); } catch (e) {} },
+  loadPos() { try { const s = localStorage.getItem(KEY + ":pos"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   loadCourt() { try { const s = localStorage.getItem(KEY + ":court"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   loadLive() { try { const s = localStorage.getItem(KEY + ":live"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   loadScout() { try { const s = localStorage.getItem(KEY + ":scout"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
@@ -2447,6 +2552,7 @@ function setCine(on) {
   if (!on && sel && sel.tch) sel = null;                       // la finestra di un tocco non e' una clip
   cine = on; document.body.classList.toggle("cine", on); $("cine").hidden = !on;
   if (!on) $("cstback").hidden = true;                          // il ritorno alle statistiche vale solo dal salto in cinema
+  if (!on) $("cposback").hidden = true;
   v.controls = !on;
   (on ? $("cvid") : $("vbox")).prepend(v);
   v.after($("vzc"), $("vgc"), $("vzoom"), $("vgbar"), $("vcal"), $("vmet"));  // zoom e griglia seguono il video
@@ -3242,7 +3348,7 @@ function markDirty(d) {
 const projectData = () => ({ video_name: D.video_name, duration: D.duration, threshold: D.threshold, min_clip_s: D.min_clip_s,
   motion: D.motion, motion_bin: D.motion_bin, motion_max: D.motion_max, whistles: D.whistles, seg: D.seg, fps: D.fps,
   cells: D.cells, zones: D.zones, deleted: D.deleted || [], compact: D.compact || null, court: D.court || null,
-  video_link: D.video_link || null });
+  positions: D.positions && D.positions.length ? D.positions : undefined, video_link: D.video_link || null });
 let loadedRev = +(D.meta && D.meta.revision || 0);          // revisione del file aperto: serve a non sovrascrivere un salvataggio fatto altrove
 const toJSON = rev => JSON.stringify({ meta: Object.assign({}, D.meta, { reviewed: true, revision: rev, saved_at: new Date().toISOString() },
   SCOUT_IMP ? { scout: scoutMeta() } : {}, LIVE ? { live: LIVE } : {}, MATCHMETA ? { match: MATCHMETA } : {}, { project: projectData() }),
@@ -3353,7 +3459,7 @@ function loadText(text, name) {
   OD_OPENED = false;
   const pj = d.meta && d.meta.project;
   if (pj && (D.empty || pj.video_name !== D.video_name)) setProject(pj, d.rallies);
-  else if (pj) { ["threshold", "motion", "motion_bin", "motion_max", "cells", "zones", "seg", "fps", "court", "video_link"].forEach(k => { if (k in pj) D[k] = pj[k]; }); D.deleted = pj.deleted || []; thrPrev = null; }
+  else if (pj) { ["threshold", "motion", "motion_bin", "motion_max", "cells", "zones", "seg", "fps", "court", "video_link", "positions"].forEach(k => { if (k in pj) D[k] = pj[k]; }); D.deleted = pj.deleted || []; thrPrev = null; }
   else if (D.empty) { alert("Questo file non contiene i dati della partita (movimento, fischi). Aprilo da review.html, salva, e poi riaprilo qui."); return false; }
   loadedRev = +(d.meta && d.meta.revision || 0);
   if (name) OPENED_NAME = String(name);
@@ -3684,6 +3790,7 @@ function zoomTo(s2, fx, fy) {                                   // fx, fy: punto
     zv.onpointerup = u => {
       zv.onpointermove = zv.onpointerup = null; zv.classList.remove("drag");
       if (!moved && CAL) { calClick(pt(u)); return; }
+      if (!moved && POS) { posClick(pt(u), u.shiftKey); return; }      // posizioni: piedi delle giocatrici
       if (!moved && MET) { metClick(pt(u)); return; }               // metro: punto a terra, poi punto da misurare               // segnatura del campo: il clic e' un punto
       if (!moved && vcClick(pt(u), u.shiftKey)) return;                           // tocco con la traccia: partenza, muro, arrivo
       if (!moved) { if (cine) $("cplay").click(); else if (v.paused) v.play(); else v.pause(); }      // un clic breve = play/pausa
@@ -3747,7 +3854,7 @@ function vidToScreen(px, py) {
 function gridDraw() {
   const c = $("vgc"), pts = CAL ? CAL.p : D.court && D.court.p, H = courtH(pts);
   const marks = CAL ? [] : vcMarks();
-  const show = !!v.videoWidth && (CAL || (GRID && H) || marks.length || (MET && MET.b));
+  const show = !!v.videoWidth && (CAL || (GRID && H) || marks.length || (MET && MET.b) || (POS && POS.pts.length));
   c.classList.toggle("on", !!show); $("vgon").classList.toggle("pri", GRID && !!H);
   if (!show) return;
   const w = v.clientWidth, h = v.clientHeight, d = devicePixelRatio || 1;
@@ -3785,6 +3892,7 @@ function gridDraw() {
       }
     }
   }
+  if (POS && H) posDraw(g, H);
   if (CAL) {
     g.setLineDash([]); g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "left"; g.textBaseline = "bottom";
     const all = Object.keys(CAL.p).map(i => [+i, CAL.p[i]]).concat(Object.keys(CAL.n).map(i => [10 + +i, CAL.n[i]]));
@@ -4019,6 +4127,302 @@ function metDraw(g) {
   g.lineWidth = 3; g.strokeStyle = "#000"; g.strokeText(metFmt(z), Q[0] - 12, Q[1]); g.fillStyle = MET.t ? "#fff" : "#ffe14d"; g.fillText(metFmt(z), Q[0] - 12, Q[1]);
 }
 $("vgmet").onclick = () => (MET ? metEnd() : metStart());
+// ---- posizioni dall'alto: clic sui piedi delle giocatrici su un fotogramma fermo; i punti si salvano in metri sul campo
+// (fondo 1 a x=0) con la meta' nostra (us), il tocco dello scout legato (set, punteggio, indice) e le etichette
+var POS = null;                                            // { t, pts, touch, tags, sel, edit }
+function posUs(pts, t) {                                   // meta' nostra: dai pallini nostri; senza, dal lato dello scout della pagina
+  const M = vcMap();
+  if ((pts || []).some(p => p.s === "n")) return PosLib.usSide(pts);
+  if (M && LIVE && LIVE.ev.some(e => e.k === "set")) {
+    let i = -1; LIVE.ev.forEach((e, k) => { if (typeof e.t === "number" && e.t <= t + 0.2) i = k; });
+    if (i >= 0) return evLeftAt(i) === (M.toD(0, 4.5)[0] < 50) ? 1 : 2;
+  }
+  return PosLib.usSide(pts);
+}
+function posGuessTouch(t) {                                // tocco con istante prima di t; senza istanti il punto della clip
+  if (!SCOUT) return null;
+  const k = PosLib.touchAt(SCOUT.points, t); if (k) return k;
+  const r = sorted().find(x => x.sp && x.start <= t && t <= x.end), p = r && SCOUT.points[r.sp - 1];
+  return p ? { set: p.set, loc: p.loc, osp: p.osp, i: null } : null;
+}
+const posFound = touch => (SCOUT ? PosLib.findTouch(SCOUT.points, touch) : null);
+function posStart(edit) {
+  if (!v.videoWidth) { alert("Carica prima il video."); return; }
+  if (CAL) return;
+  if (!vcMap()) { if (confirm("Per le posizioni serve il campo segnato. Segnarlo ora?")) calStart(); return; }
+  if (MET) metEnd();
+  v.pause();
+  const s = typeof edit === "number" && D.positions && D.positions[edit];
+  if (s) { POS = { t: s.t, pts: s.pts.map(p => Object.assign({}, p)), touch: s.touch, tags: (s.tags || []).slice(), sel: null, edit }; seek(s.t); }
+  else POS = { t: v.currentTime, pts: [], touch: posGuessTouch(v.currentTime), tags: [], sel: null, edit: null };
+  $("vpos").hidden = false; $("vgpos").classList.add("pri");
+  posRender(); gridDraw();
+}
+function posEnd(save) {
+  if (!POS) return;
+  if (save) {
+    if (!POS.pts.length) { alert("Segna almeno una giocatrice (clic sui piedi nel video)."); return; }
+    const s = { t: Math.round(POS.t * 1000) / 1000, touch: POS.touch || null, us: posUs(POS.pts, POS.t), pts: POS.pts, tags: POS.tags };
+    D.positions = (D.positions || []).slice();
+    if (POS.edit !== null && D.positions[POS.edit]) D.positions[POS.edit] = s; else D.positions.push(s);
+    D.positions.sort((a, b) => a.t - b.t);
+    store.save(); markDirty(true);
+  }
+  POS = null; $("vpos").hidden = true; $("vgpos").classList.remove("pri"); gridDraw();
+  if (save && typeof posShow === "function" && $("posdlg") && $("posdlg").open) posShow();
+}
+function posClick(q, shift) {
+  const M = vcMap(); if (!M || !POS) return;
+  const px = vidPx(q), c = hInv(M.Hi, px[0], px[1]);
+  if (!c || !isFinite(c[0]) || !isFinite(c[1]) || c[0] < -3 || c[0] > 21 || c[1] < -3 || c[1] > 12) return;   // fuori dal campo allargato
+  POS.pts.push({ x: Math.round(c[0] * 100) / 100, y: Math.round(c[1] * 100) / 100, s: shift ? "a" : "n", n: null });
+  POS.sel = shift ? null : POS.pts.length - 1;
+  posRender(); gridDraw();
+}
+function posLineup(found) {                                // giocatrici in campo nel punto (con i liberi della pagina)
+  const p = found && found.p; if (!p) return [];
+  const out = (p.lineup || []).filter(n => n !== null && n !== undefined);
+  const se = LIVE ? LIVE.ev.filter(e => e.k === "set")[(+p.set || 1) - 1] : null;
+  if (se) [se.lib, se.lib2].forEach(n => { if (n !== null && n !== undefined && !out.includes(n)) out.push(n); });
+  return out;
+}
+function posRender() {
+  if (!POS) return;
+  const us = POS.us = posUs(POS.pts, POS.t), found = posFound(POS.touch);
+  $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
+  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel } });
+  const used = new Set(POS.pts.map(p => p.n)), lu = posLineup(found);
+  $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
+    : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
+  const ts = found && found.p ? found.p.touches : [];
+  $("vpostch").innerHTML = '<option value="">nessun tocco</option>' + ts.map((t, i) => '<option value="' + i + '"' + (POS.touch && POS.touch.i === i ? " selected" : "") + ">" +
+    esc("Set " + found.p.set + " " + found.p.loc + "-" + found.p.osp + " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "")) + "</option>").join("");
+  if (!POS.touch || POS.touch.i === null || POS.touch.i === undefined) $("vpostch").value = "";
+  $("ttags").innerHTML = allTags().map(t => '<option value="' + esc(t) + '">').join("");
+  $("vpostags").innerHTML = '<span class="mut">Etichette</span>' + POS.tags.map((t, j) => '<span class="tagp">' + esc(t) + '<button class="sm" data-j="' + j + '" title="Togli">&times;</button></span>').join("") +
+    '<input type="text" list="ttags" placeholder="aggiungi&hellip;" style="width:11em" title="Scrivi o scegli una etichetta, poi Invio">';
+  $("vposdel").disabled = POS.sel === null;
+  const inp = $("vpostags").querySelector("input");
+  inp.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === "Escape") { inp.blur(); return; }
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const x = inp.value.trim(); inp.value = "";
+    if (x && !POS.tags.some(y => LV.tagKey(y) === LV.tagKey(x))) { POS.tags.push(x); posRender(); const n = $("vpostags").querySelector("input"); if (n) n.focus(); }
+  };
+  inp.onchange = () => { if (inp.value.trim()) inp.onkeydown(new KeyboardEvent("keydown", { key: "Enter" })); };
+}
+function posDraw(g, H) {                                   // pallini sul video, ai piedi delle giocatrici segnate
+  g.setLineDash([]); g.font = "bold 12px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  POS.pts.forEach((p, k) => {
+    const q = hApply(H, p.x, p.y); if (!q) return;
+    const S = vidToScreen(q[0], q[1]), r = p.s === "n" ? 8 : 6;
+    g.fillStyle = p.s === "n" ? "#f0c419" : "#e5534b"; g.strokeStyle = POS.sel === k ? "#fff" : "#000"; g.lineWidth = POS.sel === k ? 3 : 2;
+    g.beginPath(); g.arc(S[0], S[1], r, 0, 7); g.fill(); g.stroke();
+    if (p.n !== null && p.n !== undefined) { g.fillStyle = "#000"; g.fillText(String(p.n), S[0], S[1] + 1); }
+  });
+}
+function posSetNum(n) {
+  if (!POS || POS.sel === null || POS.pts[POS.sel].s !== "n") return;
+  POS.pts.forEach((p, k) => { if (k !== POS.sel && p.n === n) p.n = null; });
+  POS.pts[POS.sel].n = n;
+  const nx = POS.pts.findIndex(p => p.s === "n" && (p.n === null || p.n === undefined));
+  POS.sel = nx >= 0 ? nx : null;
+  posRender(); gridDraw();
+}
+$("vgpos").onclick = () => (POS ? posEnd(false) : posStart());
+$("vposno").onclick = () => posEnd(false);
+$("vposok").onclick = () => posEnd(true);
+$("vposdel").onclick = () => { if (POS && POS.sel !== null) { POS.pts.splice(POS.sel, 1); POS.sel = null; posRender(); gridDraw(); } };
+$("vposcourt").onclick = e => { const gk = e.target.closest && e.target.closest("g[data-k]"); if (!gk || !POS) return; const k = +gk.dataset.k; POS.sel = POS.sel === k ? null : k; posRender(); gridDraw(); };
+$("vposlu").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) posSetNum(+b.dataset.n); };
+$("vposlu").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.value !== "") posSetNum(+e.target.value); };
+// ---- confronto delle posizioni salvate: affiancate (2-3 per schermata) o sovrapposte su un campo, con i filtri di oggi
+const POSV = { mode: "side", per: 2, at: 0 };
+try { Object.assign(POSV, JSON.parse(localStorage.getItem("volleycut:posv") || "{}"), { at: 0 }); } catch (e) { /* valori di partenza */ }
+const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per })); } catch (e) { /* niente */ } };
+function posList() {
+  const touchOn = Object.entries(FLT).some(([k, a]) => k !== "dir" && k !== "tag" && a.length);
+  const touchF = (t, p) => { const tg = FLT.tag; FLT.tag = []; try { return touchPass(t, SCOUT.dv, p); } finally { FLT.tag = tg; } };
+  const tagF = tags => tagIn({ tags }, FLT.tag);
+  return (D.positions || []).map((snap, i) => ({ snap, i, found: posFound(snap.touch) }))
+    .filter(x => PosLib.pass(x.snap, x.found, touchF, tagF, touchOn));
+}
+const posFrames = new Map();
+async function posFrame(t) {                               // fotogramma all'istante t (JPEG largo 640 px); null se non si puo'
+  const k = Math.round(t * 1000);
+  if (posFrames.has(k)) return posFrames.get(k);
+  if (!v.videoWidth || !(v.currentSrc || v.src)) return null;
+  const t0 = v.currentTime, w = 640, h = Math.round(640 * v.videoHeight / v.videoWidth);
+  const go = x => new Promise(ok => { const done = () => { v.removeEventListener("seeked", done); ok(); }; v.addEventListener("seeked", done); setTimeout(done, 3000); v.currentTime = x; });
+  let url = null;
+  try {
+    await go(t);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(v, 0, 0, w, h);
+    url = c.toDataURL("image/jpeg", 0.85);
+  } catch (e) { url = null; }
+  if (Math.abs(v.currentTime - t0) > 0.01) await go(t0);
+  posFrames.set(k, url);
+  return url;
+}
+function posInfo(x) {
+  const f = x.found;
+  if (!f) return fmt(x.snap.t) + (x.snap.touch ? " · tocco non trovato" : "");
+  const t = f.t;
+  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + " · " + fmt(x.snap.t);
+}
+const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
+let POSL = [];
+function posShow() {
+  POSL = posList();
+  if (!$("posdlg").open) $("posdlg").showModal();
+  POSV.at = clamp(POSV.at, 0, Math.max(0, POSL.length - 1));
+  $("posmode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === POSV.mode));
+  $("posper").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.n === POSV.per));
+  $("posper").hidden = $("posprev").hidden = $("posnext").hidden = POSV.mode !== "side";
+  $("posflt").textContent = fltOn() ? "Con i filtri scelti per le clip" : "";
+  const n = POSL.length;
+  if (!n) { $("poscount").textContent = ""; $("posbody").innerHTML = '<p class="mut">Nessuna posizione con questi filtri. Le posizioni si segnano con «Posizioni» sul video (Maiusc+P).</p>'; return; }
+  if (POSV.mode === "over") {
+    $("poscount").textContent = n + " esempi";
+    const cm = PosLib.colors(POSL.map(x => x.snap), LV.tagKey);
+    const col = snap => cm.get(LV.tagKey((snap.tags || [])[0] || "")) || PosLib.GREY;
+    const cnt = new Map(); POSL.forEach(x => { const k = LV.tagKey((x.snap.tags || [])[0] || ""); cnt.set(k, (cnt.get(k) || 0) + 1); });
+    const name = new Map(); POSL.forEach(x => { const t = (x.snap.tags || [])[0]; if (t) name.set(LV.tagKey(t), t); });
+    $("posbody").innerHTML = '<div class="posover">' + PosLib.courtSvg(POSL.map(x => x.snap), { color: col, r: 3.4, label: () => "" }) +
+      '<div class="poslegend">' + [...cnt].map(([k, c]) => '<span><span class="dot" style="background:' + (cm.get(k) || PosLib.GREY) + '"></span>' + esc(k ? name.get(k) : "senza etichetta") + " (" + c + ")</span>").join("") + "</div></div>";
+    return;
+  }
+  const page = POSL.slice(POSV.at, POSV.at + POSV.per);
+  $("poscount").textContent = (POSV.at + 1) + "-" + (POSV.at + page.length) + " di " + n;
+  $("posbody").innerHTML = page.map((x, j) => '<div class="poscard" data-j="' + j + '"><div class="posfr" title="Rivedi la clip"><span class="posnofr">' + fmt(x.snap.t) + "</span></div>" +
+    PosLib.courtSvg([x.snap], {}) + '<div class="posinfo">' + esc(posInfo(x)) + "</div><div>" + posTags(x.snap.tags) +
+    ' <button class="sm" data-a="edit" title="Correggi le posizioni di questo esempio">Correggi</button></div></div>').join("");
+  const key = POSV.at + "|" + POSV.per + "|" + n; $("posbody").dataset.k = key;
+  (async () => { for (const [j, x] of page.entries()) {
+    const url = await posFrame(x.snap.t);
+    if ($("posbody").dataset.k !== key) return;
+    const fr = $("posbody").querySelectorAll(".posfr")[j];
+    if (url && fr) fr.innerHTML = '<img alt="" src="' + url + '">';
+  } })();
+}
+function posPage(d) { if (POSV.mode !== "side") return; const n = POSL.length; POSV.at = clamp(POSV.at + d * POSV.per, 0, Math.max(0, n - 1)); posShow(); }
+let POSBACK = false;
+$("posbody").onclick = e => {
+  const g = e.target.closest("g[data-i]");
+  if (g && POSV.mode === "over") { POSV.mode = "side"; POSV.at = +g.dataset.i; posvSave(); posShow(); return; }
+  const card = e.target.closest(".poscard"); if (!card) return;
+  const x = POSL[POSV.at + +card.dataset.j]; if (!x) return;
+  if (e.target.closest('button[data-a="edit"]')) { $("posdlg").close(); posStart(x.i); return; }
+  if (e.target.closest(".posfr")) {
+    $("posdlg").close(); if (!cine) setCine(true);
+    seek(x.snap.t - TW.pre); $("cposback").hidden = false; v.play().catch(() => {});
+  }
+};
+$("cposback").onclick = () => { v.pause(); $("cposback").hidden = true; posShow(); };
+$("posmode").onclick = e => { const b = e.target.closest("button[data-m]"); if (b) { POSV.mode = b.dataset.m; posvSave(); posShow(); } };
+$("posper").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) { POSV.per = +b.dataset.n; POSV.at = Math.floor(POSV.at / POSV.per) * POSV.per; posvSave(); posShow(); } };
+$("posprev").onclick = () => posPage(-1);
+$("posnext").onclick = () => posPage(1);
+$("posclose").onclick = () => $("posdlg").close();
+$("posdlg").addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); posPage(-1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); posPage(1); }
+  else e.stopPropagation();
+});
+// ---- immagine e PDF del confronto (di serie solo i numeri di maglia; i cognomi se scelti)
+function posMatchName() {
+  const them = (LIVE && LIVE.them) || "", date = (LIVE && LIVE.date) || "";
+  return { them, date, title: them ? ((LIVE.us || "Noi") + " – " + them) : (OPENED_NAME || D.video_name || "").replace(/\.json$/i, "") };
+}
+const posInfoN = (x, names) => posInfo(x) + (names && x.found && x.found.t && x.found.t.cognome ? " · " + x.found.t.cognome : "");
+function posLegend(list) {
+  const cm = PosLib.colors(list.map(x => x.snap), LV.tagKey), cnt = new Map(), name = new Map();
+  list.forEach(x => { const t = (x.snap.tags || [])[0], k = LV.tagKey(t || ""); cnt.set(k, (cnt.get(k) || 0) + 1); if (t) name.set(k, t); });
+  return { col: snap => cm.get(LV.tagKey((snap.tags || [])[0] || "")) || PosLib.GREY,
+    items: [...cnt].map(([k, c]) => ({ color: cm.get(k) || PosLib.GREY, text: (k ? name.get(k) : "senza etichetta") + " (" + c + ")" })) };
+}
+async function posPdfDoc(names) {
+  const m = posMatchName(), list = POSL, pages = [];
+  if (POSV.mode === "over") {
+    const L = posLegend(list);
+    pages.push('<div class="ov">' + PosLib.courtSvg(list.map(x => x.snap), { color: L.col, r: 3.4, label: () => "" }) + "</div><p>" +
+      L.items.map(i => '<span class="dot" style="background:' + i.color + '"></span>' + esc(i.text)).join(" &nbsp; ") + "</p>");
+  } else {
+    for (let a = 0; a < list.length; a += POSV.per) {
+      const cards = [];
+      for (const x of list.slice(a, a + POSV.per)) {
+        const url = await posFrame(x.snap.t);
+        cards.push('<div class="cd">' + (url ? '<img src="' + url + '">' : '<div class="nofr">' + fmt(x.snap.t) + "</div>") + PosLib.courtSvg([x.snap], {}) +
+          '<p class="in">' + esc(posInfoN(x, names)) + "</p><p>" + (x.snap.tags || []).map(t => '<span class="tg">' + esc(t) + "</span>").join(" ") + "</p></div>");
+      }
+      pages.push('<div class="row">' + cards.join("") + "</div>");
+    }
+  }
+  const name = ["Posizioni", m.them || m.title, m.date].filter(Boolean).join(" ").replace(/#/g, "").replace(/[\\/:*?"<>|]+/g, "_").trim();
+  const css = `*{box-sizing:border-box}body{font:12px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#1d1d1b;background:#fff;margin:0}
+h1{font-size:16px;margin:0 0 2px}.sub{color:#555;margin:0 0 8px}.pg{break-after:page}.pg:last-child{break-after:auto}
+.row{display:flex;gap:10px}.cd{flex:1 1 0;min-width:0}.cd img,.nofr{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:block}
+.nofr{background:#ddd;color:#555;display:flex;align-items:center;justify-content:center}svg{width:100%;display:block;margin-top:4px}.ov svg{max-height:150mm}
+.in{margin:4px 0 2px;font-weight:600}.tg{display:inline-block;padding:0 6px;border-radius:8px;background:#e7eefc}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}`;
+  const head = "<h1>" + esc(m.title) + '</h1><p class="sub">' + esc(["Posizioni", m.date, fltOn() ? "con i filtri scelti" : ""].filter(Boolean).join(" · ")) + "</p>";
+  const html = '<!doctype html><html lang="it"><head><meta charset="utf-8"><title>' + esc(name) + "</title><style>" + css + "</style></head><body>" +
+    pages.map(pg => '<div class="pg">' + head + pg + "</div>").join("") + "</body></html>";
+  return { html, name };
+}
+const posImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const svgUrl = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+async function posPng() {                                  // la schermata del confronto disegnata su una tela
+  const W = 1600, pad = 20, c = document.createElement("canvas"), g = c.getContext("2d"), list = POSL;
+  const text = (t, x, y, sz, col) => { g.font = (sz || 18) + "px system-ui,sans-serif"; g.fillStyle = col || "#eee"; g.textBaseline = "top"; g.fillText(t, x, y); };
+  if (POSV.mode === "over") {
+    const L = posLegend(list), h = Math.round((W - 2 * pad) * 110 / 200);
+    c.width = W; c.height = h + 2 * pad + 40; g.fillStyle = "#0e0f10"; g.fillRect(0, 0, c.width, c.height);
+    const im = await posImg(svgUrl(PosLib.courtSvg(list.map(x => x.snap), { color: L.col, r: 3.4, label: () => "" })));
+    if (im) g.drawImage(im, pad, pad, W - 2 * pad, h);
+    let x = pad; L.items.forEach(i => { g.fillStyle = i.color; g.beginPath(); g.arc(x + 7, h + pad + 21, 7, 0, 7); g.fill(); text(i.text, x + 20, h + pad + 10); x += 40 + g.measureText(i.text).width; });
+  } else {
+    const page = list.slice(POSV.at, POSV.at + POSV.per), n = Math.max(1, page.length), cw = (W - pad * (n + 1)) / n;
+    const fh = Math.round(cw * 9 / 16), ch = Math.round(cw * 110 / 200);
+    c.width = W; c.height = pad + fh + 8 + ch + 70; g.fillStyle = "#0e0f10"; g.fillRect(0, 0, c.width, c.height);
+    for (const [j, x] of page.entries()) {
+      const X = pad + j * (cw + pad), url = await posFrame(x.snap.t), fi = url && await posImg(url);
+      if (fi) g.drawImage(fi, X, pad, cw, fh); else { g.fillStyle = "#2b2f36"; g.fillRect(X, pad, cw, fh); text(fmt(x.snap.t), X + cw / 2 - 30, pad + fh / 2 - 10, 18, "#aaa"); }
+      const im = await posImg(svgUrl(PosLib.courtSvg([x.snap], {})));
+      if (im) g.drawImage(im, X, pad + fh + 8, cw, ch);
+      text(posInfoN(x, $("posnames").checked), X, pad + fh + ch + 16);
+      text((x.snap.tags || []).join(" · "), X, pad + fh + ch + 42, 16, "#9ec1ff");
+    }
+  }
+  return await new Promise((ok, ko) => c.toBlob(b => (b ? ok(b) : ko(new Error("immagine vuota"))), "image/png"));
+}
+$("pospng").onclick = async () => {
+  let b; try { b = await posPng(); } catch (e) { alert("Immagine non riuscita: " + e.message); return; }
+  const m = posMatchName(), name = ["Posizioni", m.them || m.title, m.date, POSV.mode === "over" ? "sovrapposte" : String(POSV.at + 1)].filter(Boolean).join("_").replace(/[\\/:*?"<>|#\s]+/g, "_") + ".png";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$("pospdf").onclick = async () => {
+  const { html, name } = await posPdfDoc($("posnames").checked);
+  if (APP() && APP().stats_pdf) {
+    $("pospdf").disabled = true;
+    try { const r = await APP().stats_pdf(html, name); if (r && r.error) alert(r.error); else if (r && r.path) alert("PDF salvato: " + r.path); }
+    finally { $("pospdf").disabled = false; }
+    return;
+  }
+  const f = document.createElement("iframe");                // web: stampa del browser («Salva come PDF»)
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  f.srcdoc = html;
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { alert("Stampa non riuscita: " + e.message); } setTimeout(() => f.remove(), 60000); };
+  document.body.appendChild(f);
+};
+$("scpos").onclick = () => { POSV.at = 0; posShow(); };
+$("vposcmp").onclick = () => { posEnd(false); POSV.at = 0; posShow(); };
+$("vpostch").onchange = () => { if (!POS || !POS.touch) return; const x = $("vpostch").value; POS.touch = Object.assign({}, POS.touch, { i: x === "" ? null : +x }); posRender(); };
+$("vpostags").onclick = e => { const b = e.target.closest("button[data-j]"); if (b && POS) { e.stopPropagation(); POS.tags.splice(+b.dataset.j, 1); posRender(); } };
 $("vmetno").onclick = metEnd;
 $("vmetnet").onchange = () => {
   const x = parseFloat(String($("vmetnet").value).replace(",", "."));
@@ -4269,7 +4673,7 @@ function addEv(e) {
 // ---- etichette sui tocchi (annotazioni): sull'evento del tocco, `tags`
 function allTags() {
   const m = new Map();
-  for (const e of LIVE ? LIVE.ev : []) for (const t of e.tags || []) { const k = LV.tagKey(t); if (k && !m.has(k)) m.set(k, t.trim()); }
+  for (const e of (LIVE ? LIVE.ev : []).concat(D.positions || [])) for (const t of e.tags || []) { const k = LV.tagKey(t); if (k && !m.has(k)) m.set(k, t.trim()); }
   return [...m.values()].sort((a, b) => a.localeCompare(b, "it"));
 }
 function setTags(i, tags, after) {
@@ -5268,6 +5672,8 @@ $("lsanok").onclick = () => {
 document.addEventListener("keydown", e => {
   if (CAL && e.key === "Escape") { e.preventDefault(); calEnd(false); return; }
   if (MET && e.key === "Escape") { e.preventDefault(); metEnd(); return; }
+  if (POS && e.key === "Escape" && !/INPUT|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); posEnd(false); return; }
+  if (POS && e.key === "Delete" && !/INPUT|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $("vposdel").click(); return; }
   if (svKey(e)) return;
   if ($("ledlg").open && $("ledlg").classList.contains("side")) {          // finestra di lato: restano i tasti del video
     if (e.key === "Escape") { $("ledlg").close(); return; }
@@ -5288,6 +5694,7 @@ document.addEventListener("keydown", e => {
   else if (k === "." || (e.altKey && k === "arrowright")) { e.preventDefault(); stepFrame(1); }
   else if (k === "arrowleft") { e.preventDefault(); seek(v.currentTime - (e.shiftKey ? 1 : 5)); }
   else if (k === "arrowright") { e.preventDefault(); seek(v.currentTime + (e.shiftKey ? 1 : 5)); }
+  else if (k === "p" && e.shiftKey && !e.ctrlKey && !e.metaKey) { if (POS) posEnd(false); else posStart(); }
   else if (cine && (k === "n" || k === "p")) stepClip(k === "n" ? 1 : -1);
   else if (k === "n") { const r = all[Math.min(all.length - 1, i + 1)]; if (r) select(r, true); }
   else if (k === "p") { const r = all[Math.max(0, i - 1)]; if (r) select(r, true); }
@@ -5317,6 +5724,7 @@ if (sorted().length) { const w = v1 - v0; v0 = clamp(R[0].start - 30, 0, Math.ma
 restoreScout(store.loadScout());
 LIVE = D.empty ? null : store.loadLive(); liveRefresh();
 if (!D.empty && saved && saved.length && !D.court) D.court = store.loadCourt();     // campo segnato e non ancora salvato su file
+if (!D.empty && saved && saved.length && !(D.positions && D.positions.length)) D.positions = store.loadPos() || D.positions;   // posizioni non ancora salvate su file
 renderRows(); stats(); draw(); markDirty(!!(saved && saved.length)); requestAnimationFrame(tick);
 
 // ---- vista per telefono e tablet (sola lettura): docs/2026-11-26-vista-telefono-design.md
