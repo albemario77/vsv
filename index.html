@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261206-1620">
+<meta name="vsv-versione" content="20261206-1653">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -32,7 +32,7 @@ dialog.stdlg{max-width:min(1200px,96vw);width:96vw;max-height:92vh}
 .stdlg h3{font-size:14px;margin:12px 0 2px}.stdlg .pc{color:var(--mut);font-size:11px;margin-left:3px}
 .stdlg td[data-st]{cursor:pointer}.stdlg td[data-st]:hover{background:color-mix(in srgb,var(--acc) 15%,transparent);text-decoration:underline}
 .stdlg .bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-left:4px}
-.stdlg .neg{color:#d9534f}.stdlg .pos{color:var(--ok)}.stdlg .worst{background:color-mix(in srgb,#d9534f 18%,transparent)}
+.stdlg .neg{color:#d9534f}.stdlg .pos{color:var(--ok)}.stdlg .worst{background:color-mix(in srgb,#d9534f 18%,transparent)}.stdlg .best{background:color-mix(in srgb,var(--ok) 18%,transparent)}.stdlg .chg{font-weight:700;color:#e0a800}.stdlg .lu{text-align:center;font-size:12px}
 .stdlg .stwrap{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,Segoe UI,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -2855,6 +2855,35 @@ function stGeneric() {
   return "<table><tr><th>Generici</th><th>" + (n.nerr + n.npt + n.oerr + n.opt) + "</th></tr>" +
     Object.keys(GENL).map(k => "<tr><td" + (n[k] ? stAttr(Object.assign(stBase(), { skill: ["g:" + k] })) : "") + ">" + GENL[k] + "</td>" + stCell(n[k], Object.assign(stBase(), { skill: ["g:" + k] })) + "</tr>").join("") + "</table>";
 }
+// confronto tra i set: per fondamentale efficienza · positivita' di ogni set, con la formazione di partenza (in evidenza le
+// maglie che non erano in campo all'inizio del set prima); per riga in verde il set migliore e in rosso il peggiore
+function stSets() {
+  const side = SCOUT.side === "loc" ? 0 : 1, o = stOpts();
+  const sets = [...new Set(SCOUT.points.map(p => p.set))].filter(x => x !== undefined && x !== null);
+  if (sets.length < 2) return "";
+  const M = sets.map(x => SL.matchStats(SCOUT.points, SCOUT.side, Object.assign({}, o, { set: x })));
+  const fin = x => { const r = (SCOUT.sets || []).find(y => String(y.set) === String(x)); return r ? " " + r.final[side] + "-" + r.final[1 - side] : ""; };
+  const lus = sets.map(x => { const p = SCOUT.points.find(q => q.set === x && q.lineup); return p ? p.lineup : null; });
+  let h = "<h3>Confronto tra i set (efficienza &middot; positivit&agrave;; tra parentesi i tocchi; verde il set migliore, rosso il peggiore)</h3><table><tr><th>Fondamentale</th>" +
+    sets.map(x => "<th>Set " + esc(x) + fin(x) + "</th>").join("") + "</tr>";
+  if (lus.some(Boolean)) h += "<tr><td>In campo</td>" + lus.map((lu, i) => '<td class="lu">' + (lu ? lu.map(n => {
+    const nuova = i > 0 && lus[i - 1] && n !== null && !lus[i - 1].includes(n);
+    return '<span' + (nuova ? ' class="chg" title="non era in campo all&#39;inizio del set prima"' : "") + ">" + (n === null ? "?" : esc(n)) + "</span>";
+  }).join(" ") : "") + "</td>").join("") + "</tr>";
+  const row = (label, get, fund, tipi, extra) => {
+    const cs = M.map(get), ef = cs.map(c => (c && c.tot ? SL.efficiency(c, fund) : null)), ok = ef.filter(x => x !== null);
+    const best = ok.length > 1 ? Math.max(...ok) : null, worst = ok.length > 1 ? Math.min(...ok) : null;
+    return "<tr><td><b>" + label + "</b></td>" + cs.map((c, i) => {
+      if (!c || !c.tot) return "<td></td>";
+      const e = ef[i], cl = (best !== worst && e === best ? "best " : best !== worst && e === worst ? "worst " : "") + effCls(e);
+      return '<td class="' + cl + '"' + stAttr(Object.assign(stBase(), { set: [String(sets[i])], skill: tipi }, extra || {})) + ">" + pctS(e) + " &middot; " + pctS(SL.positivity(c)) + '<span class="pc">(' + c.tot + ")</span></td>";
+    }).join("") + "</tr>";
+  };
+  h += SL.FUNDS.map(f => row(SL.LABEL[f], m => m.team[f], f, SL.TIPI[f])).join("") +
+    row("Attacco dopo ricezione", m => m.attRic, "attacco", SL.TIPI.attacco, { nskill: ["Ricezione"], dir: ["before"] }) +
+    row("Attacco dopo difesa", m => m.attDif, "attacco", SL.TIPI.attacco, { nskill: ["Difesa"], dir: ["before"] });
+  return h + "</table>";
+}
 function stPartita() {
   const m = SL.matchStats(SCOUT.points, SCOUT.side, stOpts());
   const hd = "<tr><th>Fondamentale</th><th>Tot</th>" + SL.VOTES.map(v => "<th>" + v + "</th>").join("") + "<th>Positivit&agrave;</th><th>Efficienza</th></tr>";
@@ -2871,6 +2900,7 @@ function stPartita() {
     SL.FUNDS.map(f => gradesRow(SL.LABEL[f], m.team[f], f, SL.TIPI[f])).join("") +
     gradesRow("Attacco dopo ricezione", m.attRic, "attacco", SL.TIPI.attacco, { nskill: ["Ricezione"], dir: ["before"] }) +
     gradesRow("Attacco dopo difesa", m.attDif, "attacco", SL.TIPI.attacco, { nskill: ["Difesa"], dir: ["before"] }) + "</table>";
+  if (!stOpts().set) h += stSets();
   if (!stOpts().player) {
     h += "<h3>Per atleta</h3><table><tr><th>Atleta</th>" + SL.FUNDS.map(f => "<th>" + SL.LABEL[f] + "<br>tot &middot; pos &middot; eff</th>").join("") + "<th>Punti</th><th>Errori</th></tr>" +
       m.box.map(r => "<tr><td" + stAttr(Object.assign(stBase(), { player: [r.key] })) + ">#" + r.numero + " " + esc(r.cognome) + "</td>" + SL.FUNDS.map(f => {
@@ -3016,7 +3046,7 @@ h1{font-size:18px;margin:0 0 2px}.sub{color:#555;margin:0 0 12px}h3{font-size:13
 table{border-collapse:collapse;margin:4px 0 12px;break-inside:avoid}th,td{padding:2px 6px;border-bottom:1px solid #ccc;text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}th{font-size:11px;color:#555;font-weight:600}.pc{color:#666;font-size:10px;margin-left:3px}
 .bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-left:4px}.neg{color:#c9302c}.pos{color:#2e8b3d}
-.worst{background:#f6d5d4}.stwrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.mut{color:#666}
+.worst{background:#f6d5d4}.best{background:#d7efdb}.chg{font-weight:700;color:#b07d00}.lu{text-align:center}.stwrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.mut{color:#666}
 .foot{margin-top:14px;color:#888;font-size:10px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{size:A4;margin:12mm}`;
   const html = '<!doctype html><html lang="it"><head><meta charset="utf-8"><title>' + esc(name) + "</title><style>" + css + "</style></head><body>" +
