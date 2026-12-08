@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261208-1610">
+<meta name="vsv-versione" content="20261208-1752">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -27,6 +27,9 @@ body:not(.inapp) .apponly{display:none}
 dialog.stdlg{max-width:min(1200px,96vw);width:96vw;max-height:92vh}
 dialog.posdlg{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;padding:12px 16px;background:#0e0f10;color:#eee;border:0}
 .posdlg .poshead{gap:8px;align-items:center;flex-wrap:wrap}.posdlg h2{margin:0;font-size:18px}.posdlg .mut{color:#9a9a9a}
+.oppdlg{width:min(820px,96vw);max-width:none}.oppdlg h2{margin:0;font-size:18px}.oppdlg .grow{flex:1}.oppdlg .oppc{display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:6px 0;padding:8px;background:#3d6b4a;border-radius:6px;width:max-content}
+.oppdlg .oppc label{display:flex;flex-direction:column;font-size:11px;color:#eee}.oppdlg .oppc input{width:56px}.oppdlg .oppnet{grid-column:1/4;border-top:3px solid #fff;font-size:10px;color:#fff;text-align:center}
+.oppdlg .opperr{color:#ff6b5e;min-height:1em;margin:4px 0}.oppdlg .oppsub{display:flex;gap:6px;align-items:center;margin:3px 0;white-space:nowrap;flex-wrap:wrap}.oppdlg .oppsub input{width:3.6em}.oppdlg input[type=number]{width:4.2em}
 .posdlg .mseg button.on{background:var(--acc);color:#fff}#posbody{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .poscard{flex:1 1 0;min-width:260px;max-width:min(620px,calc((100vh - 210px) / 1.15));display:flex;flex-direction:column;gap:6px}.poscard svg,.posover svg{width:100%;display:block;border-radius:6px}
 .posfr{cursor:pointer;aspect-ratio:16/9;background:#2b2f36;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}.posfr img{width:100%;height:100%;object-fit:cover}
@@ -62,7 +65,7 @@ video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vmet[hidden]{display:none}
 #vpos{position:fixed;right:8px;top:56px;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 70px);overflow:auto;z-index:30;background:rgba(18,19,21,.96);color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font-size:13px;display:flex;flex-direction:column;gap:6px}
 #vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:12px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
-#vposcourt svg{width:100%;display:block;border-radius:4px}#vposlu{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposlu button.on{opacity:.45}
+#vposcourt svg{width:100%;display:block;border-radius:4px}#vposlu{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposlu button.on{opacity:.45}#vposopp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposopp button.on{opacity:.45}#vposopp button[data-on]{border-color:#e5534b}
 #vpos .vposrow{display:flex;gap:6px;align-items:center}#vpos select{flex:1;min-width:0}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
 #vzoom.on{cursor:grab}
 #vzoom.drag{cursor:grabbing}
@@ -280,9 +283,10 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         <p class="mut" id="vposmsg">Clic sui piedi: nostra &middot; Maiusc+clic: avversaria. Clic su un pallino qui sotto per sceglierlo.</p>
         <div id="vposcourt"></div>
         <div id="vposlu"></div>
+        <div id="vposopp"></div>
         <label class="vposrow">Tocco <select id="vpostch"></select></label>
         <div id="vpostags" class="tagrow"></div>
-        <div class="vposrow"><button class="sm" id="vposdel" title="Togli il pallino scelto (Canc)">Togli</button><button class="sm" id="vposcmp" title="Confronto delle posizioni salvate">Confronta&hellip;</button><button class="sm" id="vposrm" hidden title="Elimina questa posizione salvata">Elimina</button><span style="flex:1"></span><button class="sm pri" id="vposok">Salva</button></div>
+        <div class="vposrow"><button class="sm" id="vposdel" title="Togli il pallino scelto (Canc)">Togli</button><button class="sm" id="vposcmp" title="Confronto delle posizioni salvate">Confronta&hellip;</button><button class="sm" id="vposoppb" title="Formazione e cambi delle avversarie (numeri e ruoli dei pallini rossi)">Avversarie&hellip;</button><button class="sm" id="vposrm" hidden title="Elimina questa posizione salvata">Elimina</button><span style="flex:1"></span><button class="sm pri" id="vposok">Salva</button></div>
       </div>
       <div id="vmet" hidden><span id="vmetmsg"></span><label>Rete <input type="number" id="vmetnet" step="0.01" min="1.5" max="2.7"> m</label><button class="sm" id="vmetno">Esci</button></div>
       <div id="vgrip" title="Trascina per ingrandire o ridurre il video (doppio clic: misura iniziale)"></div></div>
@@ -334,7 +338,8 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         <span class="tgrp" id="tgscv" hidden>
           <button id="screp" title="Rapporto dello scout: punti, set, righe da controllare">Rapporto&hellip;</button>
           <button id="scstat" title="Statistiche come in Volley Coach: ogni numero si clicca e partono le clip di quei tocchi">Statistiche&hellip;</button>
-          <button id="scpos" title="Confronto delle posizioni dall'alto segnate sui fotogrammi, con i filtri scelti">Posizioni&hellip;</button></span>
+          <button id="scpos" title="Confronto delle posizioni dall'alto segnate sui fotogrammi, con i filtri scelti">Posizioni&hellip;</button>
+          <button id="scopp" title="Formazione e cambi delle avversarie per ogni set: la pagina ricava la loro rotazione e i ruoli nelle posizioni dall'alto">Formazione avversaria&hellip;</button></span>
         <span class="altro"><button id="altbtn" aria-haspopup="true" aria-expanded="false" title="Comandi usati di rado">Altro &#9662;</button>
           <div class="menu" id="altmenu" hidden><button id="seasonstat" title="Statistiche di tutte le partite della cartella della stagione (non serve aprire una partita)">Statistiche della stagione&hellip;</button>
           <button id="compact" title="A revisione finita: crea un video con le sole clip tenute (piu' 2 s per lato) e il suo json, per occupare meno spazio">Compatta video&hellip;</button>
@@ -579,9 +584,16 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <span class="mseg" id="posmode"><button data-m="side">Affiancate</button><button data-m="over">Sovrapposte</button></span>
     <span class="mseg" id="posper" title="Esempi per schermata"><button data-n="2">2</button><button data-n="3">3</button></span>
     <button class="sm" id="posprev" title="Indietro (freccia sinistra)">&#9664;</button><button class="sm" id="posnext" title="Avanti (freccia destra)">&#9654;</button>
-    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
+    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">loro: ogni rotazione</option><option value="1">loro P1</option><option value="2">loro P2</option><option value="3">loro P3</option><option value="4">loro P4</option><option value="5">loro P5</option><option value="6">loro P6</option></select><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
   <p class="mut" id="posflt"></p>
   <div id="poswrap"><div id="possel"></div><div id="posbody"></div></div>
+</dialog>
+<dialog id="oppdlg" class="oppdlg">
+  <div class="row"><h2>Formazione avversaria</h2><span class="seg" id="opptabs"></span><span class="grow"></span><button class="sm" id="oppclose">Chiudi</button></div>
+  <p class="mut">Numeri di maglia per zona a inizio set (solo numeri, niente nomi). La rotazione e i ruoli si ricavano dallo scout: chi batte, chi vince i punti, la palleggiatrice.</p>
+  <div id="oppbody"></div>
+  <p id="opperr" class="opperr"></p>
+  <div class="row"><button class="sm" id="oppcopy">Copia dal set precedente</button><button class="sm" id="oppclear">Svuota il set</button><span class="grow"></span><button class="pri" id="oppsave">Salva</button></div>
 </dialog>
 <dialog id="stdlg" class="stdlg">
   <div class="row sthead"><h2>Statistiche</h2>
@@ -2082,7 +2094,8 @@ const PosLib = (() => {
 
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   // campo 18x9 in viewBox 0 0 200 110 (margine 10, 10 px al metro). opts: label(n) testo del pallino nostro,
-  // color(snap, i) colore per esempio (vista sovrapposta), sel {i, k} pallino selezionato, r raggio
+  // color(snap, i) colore per esempio (vista sovrapposta), oppLabel(p, snap) / oppColor(p, snap) testo e colore dei pallini
+  // avversari, sel {i, k} pallino selezionato, r raggio
   function courtSvg(snaps, opts) {
     // y disegnato dal basso: chi guarda la rete (verso destra) ha la zona 4 alla sua sinistra, cioe' in alto (y=9 nella
     // meta' del fondo 1, come per le zone dei clic sul video)
@@ -2093,8 +2106,9 @@ const PosLib = (() => {
       '<line x1="130" y1="10" x2="130" y2="100" stroke="#e8e8e8" stroke-width=".6" stroke-dasharray="2 2"/>' +
       '<line x1="100" y1="6" x2="100" y2="104" stroke="#fff" stroke-width="1.6"/>';
     (snaps || []).forEach((snap, i) => norm(snap).forEach((p, k) => {
-      const col = o.color ? o.color(snap, i) : p.s === "n" ? "#f0c419" : "#e5534b", on = o.sel && o.sel.i === i && o.sel.k === k;
-      const rr = p.s === "n" ? r : r * 0.8, lab = p.s === "n" && p.n !== null && p.n !== undefined ? (o.label ? o.label(p.n) : String(p.n)) : "";
+      const col = p.s === "a" && o.oppColor ? o.oppColor(p, snap, i) : o.color ? o.color(snap, i) : p.s === "n" ? "#f0c419" : "#e5534b", on = o.sel && o.sel.i === i && o.sel.k === k;
+      const rr = p.s === "n" ? r : r * 0.8, lab = p.s === "n" ? (p.n !== null && p.n !== undefined ? (o.label ? o.label(p.n) : String(p.n)) : "")
+        : o.oppLabel ? String(o.oppLabel(p, snap) || "") : "";
       s += '<g data-i="' + i + '" data-k="' + k + '" style="cursor:pointer"><circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="' + rr +
         '" fill="' + col + '" stroke="' + (on ? "#fff" : "#000") + '" stroke-width="' + (on ? 1.4 : 0.6) + '"/>' +
         (lab ? '<text x="' + X(p.x).toFixed(1) + '" y="' + (Y(p.y) + 1.6).toFixed(1) + '" font-size="' + (lab.length > 2 ? 2.6 : 4.4) +
@@ -2103,7 +2117,38 @@ const PosLib = (() => {
     return s + "</svg>";
   }
 
-  return { norm, usSide, touchAt, findTouch, pass, colors, courtSvg, PAL, GREY };
+  // ---- avversari: rotazione e ruoli nel punto `key` ({set, loc, osp}, punteggio prima del punto) dalla formazione del set
+  // opp = { sets: { "1": { lu: [zona 1..6], setter, lib, lib2, serve (battono loro per prime, solo se lo scout non lo dice),
+  // subs: [{ loc, osp, out, inn }] (cambio prima del punto con quel punteggio) } } }. side = la nostra squadra, Rules =
+  // ScoutLib.Rules guardate dalla loro parte. Restituisce { rot, serve (battono loro), court: [{ n, r, z }] } o null
+  // (formazione mancante, chi batte per primo sconosciuto, punto non trovato o punteggio con buchi).
+  const ROLE_COL = { P: "#0a84ff", O: "#bf5af2", B: "#ff9f0a", C: "#ff3b30", L: "#34c759" };
+  function oppAt(points, opp, side, Rules, key) {
+    const f = opp && opp.sets && key && opp.sets[String(key.set)];
+    if (!f || !Rules) return null;
+    const ps = (points || []).filter(p => String(p.set) === String(key.set));
+    if (!ps.length) return null;
+    const ft = (ps[0].touches || [])[0], serve = ft && ft.tipo === "Battuta" ? false : ft && ft.tipo === "Ricezione" ? true : typeof f.serve === "boolean" ? f.serve : null;
+    if (serve === null) return null;
+    let st;
+    try { st = Rules.start({ set: +key.set, lu: f.lu, setter: f.setter, serve, lib: f.lib ?? null, lib2: f.lib2 ?? null }); } catch (e) { return null; }
+    let L = 0, O = 0;
+    for (const p of ps) {
+      if (p.loc !== L || p.osp !== O) return null;                       // punteggio con buchi
+      try { for (const c of f.subs || []) if (c.loc === p.loc && c.osp === p.osp) st = Rules.sub(st, c.out, c.inn); } catch (e) { return null; }
+      if (p.loc === key.loc && p.osp === key.osp) {
+        const out = Rules.libero(st);
+        return { rot: Rules.rot(st), serve: !!st.serve,
+          court: st.lu.map((n, i) => (n === out ? { n: st.lib, r: "L", z: i + 1 } : { n, r: Rules.role(st, n), z: i + 1 })) };
+      }
+      if (!p.winner) return null;
+      st = Rules.point(st, p.winner !== side);
+      if (p.winner === "loc") L++; else O++;
+    }
+    return null;
+  }
+
+  return { norm, usSide, touchAt, findTouch, pass, colors, courtSvg, oppAt, ROLE_COL, PAL, GREY };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PosLib;
 
@@ -2313,7 +2358,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sorted = () => R.sort((a, b) => a.start - b.start || a.end - b.end);
 const kept = () => sorted().filter(r => r.keep);
 const store = {
-  save() { try { localStorage.setItem(KEY, JSON.stringify(R)); localStorage.setItem(KEY + ":scout", SCOUT_IMP ? JSON.stringify(scoutMeta()) : ""); localStorage.setItem(KEY + ":del", JSON.stringify(D.deleted || [])); localStorage.setItem(KEY + ":live", LIVE ? JSON.stringify(LIVE) : ""); localStorage.setItem(KEY + ":court", D.court ? JSON.stringify(D.court) : ""); localStorage.setItem(KEY + ":pos", D.positions && D.positions.length ? JSON.stringify(D.positions) : ""); } catch (e) {} },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(R)); localStorage.setItem(KEY + ":scout", SCOUT_IMP ? JSON.stringify(scoutMeta()) : ""); localStorage.setItem(KEY + ":del", JSON.stringify(D.deleted || [])); localStorage.setItem(KEY + ":live", LIVE ? JSON.stringify(LIVE) : ""); localStorage.setItem(KEY + ":court", D.court ? JSON.stringify(D.court) : ""); localStorage.setItem(KEY + ":pos", D.positions && D.positions.length ? JSON.stringify(D.positions) : ""); localStorage.setItem(KEY + ":opp", D.opp ? JSON.stringify(D.opp) : ""); } catch (e) {} },
+  loadOpp() { try { const s = localStorage.getItem(KEY + ":opp"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   loadPos() { try { const s = localStorage.getItem(KEY + ":pos"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   loadCourt() { try { const s = localStorage.getItem(KEY + ":court"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
   loadLive() { try { const s = localStorage.getItem(KEY + ":live"); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
@@ -3359,7 +3405,7 @@ function markDirty(d) {
 const projectData = () => ({ video_name: D.video_name, duration: D.duration, threshold: D.threshold, min_clip_s: D.min_clip_s,
   motion: D.motion, motion_bin: D.motion_bin, motion_max: D.motion_max, whistles: D.whistles, seg: D.seg, fps: D.fps,
   cells: D.cells, zones: D.zones, deleted: D.deleted || [], compact: D.compact || null, court: D.court || null,
-  positions: D.positions && D.positions.length ? D.positions : undefined, video_link: D.video_link || null });
+  positions: D.positions && D.positions.length ? D.positions : undefined, opp: D.opp && D.opp.sets && Object.keys(D.opp.sets).length ? D.opp : undefined, video_link: D.video_link || null });
 let loadedRev = +(D.meta && D.meta.revision || 0);          // revisione del file aperto: serve a non sovrascrivere un salvataggio fatto altrove
 const toJSON = rev => JSON.stringify({ meta: Object.assign({}, D.meta, { reviewed: true, revision: rev, saved_at: new Date().toISOString() },
   SCOUT_IMP ? { scout: scoutMeta() } : {}, LIVE ? { live: LIVE } : {}, MATCHMETA ? { match: MATCHMETA } : {}, { project: projectData() }),
@@ -3470,7 +3516,7 @@ function loadText(text, name) {
   OD_OPENED = false;
   const pj = d.meta && d.meta.project;
   if (pj && (D.empty || pj.video_name !== D.video_name)) setProject(pj, d.rallies);
-  else if (pj) { ["threshold", "motion", "motion_bin", "motion_max", "cells", "zones", "seg", "fps", "court", "video_link", "positions"].forEach(k => { if (k in pj) D[k] = pj[k]; }); D.deleted = pj.deleted || []; thrPrev = null; }
+  else if (pj) { ["threshold", "motion", "motion_bin", "motion_max", "cells", "zones", "seg", "fps", "court", "video_link", "positions", "opp"].forEach(k => { if (k in pj) D[k] = pj[k]; }); D.deleted = pj.deleted || []; thrPrev = null; }
   else if (D.empty) { alert("Questo file non contiene i dati della partita (movimento, fischi). Aprilo da review.html, salva, e poi riaprilo qui."); return false; }
   loadedRev = +(d.meta && d.meta.revision || 0);
   if (name) OPENED_NAME = String(name);
@@ -4205,6 +4251,7 @@ function posEnd(save) {
   if (save) {
     if (!POS.pts.length) { alert("Segna almeno una giocatrice (clic sui piedi nel video)."); return; }
     const s = { t: Math.round(POS.t * 1000) / 1000, touch: POS.touch || null, us: posUs(POS.pts, POS.t), pts: POS.pts, tags: POS.tags };
+    const oa = POS.touch ? oppAtKey(POS.touch) : null; if (oa) s.orot = oa.rot;   // loro rotazione al salvataggio (il confronto la ricalcola)
     D.positions = (D.positions || []).slice();
     if (POS.edit !== null && D.positions[POS.edit]) D.positions[POS.edit] = s; else D.positions.push(s);
     D.positions.sort((a, b) => a.t - b.t);
@@ -4219,7 +4266,7 @@ function posClick(q, shift) {
   const px = vidPx(q), c = hInv(M.Hi, px[0], px[1]);
   if (!c || !isFinite(c[0]) || !isFinite(c[1]) || c[0] < -3 || c[0] > 21 || c[1] < -3 || c[1] > 12) return;   // fuori dal campo allargato
   POS.pts.push({ x: Math.round(c[0] * 100) / 100, y: Math.round(c[1] * 100) / 100, s: shift ? "a" : "n", n: null });
-  POS.sel = shift ? null : POS.pts.length - 1;
+  POS.sel = POS.pts.length - 1;
   posRender(); gridDraw();
 }
 function posLineup(found) {                                // giocatrici in campo nel punto (con i liberi della pagina)
@@ -4238,6 +4285,7 @@ function posRender() {
   const used = new Set(POS.pts.map(p => p.n)), lu = posLineup(found);
   $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
     : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
+  posOppRow();
   const ts = found && found.p ? found.p.touches : [];
   $("vpostch").innerHTML = '<option value="">nessun tocco</option>' + ts.map((t, i) => '<option value="' + i + '"' + (POS.touch && POS.touch.i === i ? " selected" : "") + ">" +
     esc("Set " + found.p.set + " " + found.p.loc + "-" + found.p.osp + " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "")) + "</option>").join("") +
@@ -4268,6 +4316,39 @@ function posDraw(g, H) {                                   // pallini sul video,
     if (p.n !== null && p.n !== undefined) { g.fillStyle = "#000"; g.fillText(String(p.n), S[0], S[1] + 1); }
   });
 }
+// avversarie: riga «Loro · P<rotazione>» con i numeri della formazione (ruolo dalla formazione) e, per correggere o senza
+// formazione, numero e ruolo scritti a mano sul pallino rosso scelto
+const ROLE_NAME = { P: "palleggiatrice", O: "opposto", B: "banda", C: "centrale", L: "libero" };
+function oppRole(snap, p) {
+  if (!p || p.s !== "a") return "";
+  if (p.r) return p.r;
+  const a = p.n !== null && p.n !== undefined && snap && snap.touch ? oppAtKey(snap.touch) : null, c = a && a.court.find(x => x.n === p.n);
+  return c ? c.r : "";
+}
+function posOppRow() {
+  const box = $("vposopp"), a = POS.touch ? oppAtKey(POS.touch) : null, has = !!a || POS.pts.some(p => p.s === "a");
+  box.hidden = !has; if (!has) { box.innerHTML = ""; return; }
+  const sp = POS.sel !== null && POS.pts[POS.sel] && POS.pts[POS.sel].s === "a" ? POS.pts[POS.sel] : null;
+  const used = new Set(POS.pts.filter(p => p.s === "a").map(p => p.n));
+  box.innerHTML = '<span class="mut">Loro' + (a ? " · P" + a.rot : "") + "</span>" +
+    (a ? a.court.map(c => '<button class="sm' + (used.has(c.n) ? " on" : "") + '" data-on="' + c.n + '" title="' + ROLE_NAME[c.r] + '">' + c.n + " " + c.r + "</button>").join("") : "") +
+    '<input type="number" min="0" max="99" style="width:4em" title="Numero della giocatrice avversaria scelta, poi Invio"' + (sp && sp.n !== null && sp.n !== undefined ? ' value="' + sp.n + '"' : "") + ">" +
+    '<select title="Ruolo scritto a mano (vuoto: dalla formazione avversaria)" style="flex:0 0 auto"><option value="">ruolo</option>' +
+    ["P", "O", "B", "C", "L"].map(r => '<option value="' + r + '"' + (sp && sp.r === r ? " selected" : "") + ">" + r + " " + ROLE_NAME[r] + "</option>").join("") + "</select>";
+  box.querySelector("input").disabled = box.querySelector("select").disabled = !sp;
+}
+function posSetOpp(n, r) {
+  if (!POS || POS.sel === null || !POS.pts[POS.sel] || POS.pts[POS.sel].s !== "a") return;
+  const p = POS.pts[POS.sel];
+  if (n !== undefined) { POS.pts.forEach((q, k) => { if (k !== POS.sel && q.s === "a" && q.n === n) q.n = null; }); p.n = n; }
+  if (r !== undefined) { if (r) p.r = r; else delete p.r; }
+  if (n !== undefined) { const nx = POS.pts.findIndex(q => q.s === "a" && (q.n === null || q.n === undefined)); POS.sel = nx >= 0 ? nx : POS.sel; }
+  posRender(); gridDraw();
+}
+$("vposopp").onclick = e => { const b = e.target.closest("button[data-on]"); if (b) posSetOpp(+b.dataset.on); };
+$("vposopp").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && e.target.tagName === "INPUT") posSetOpp(e.target.value === "" ? null : +e.target.value); };
+$("vposopp").onchange = e => { if (e.target.tagName === "SELECT") posSetOpp(undefined, e.target.value); };
+$("vposoppb").onclick = () => oppShow(POS && POS.touch ? POS.touch.set : undefined);
 function posSetNum(n) {
   if (!POS || POS.sel === null || POS.pts[POS.sel].s !== "n") return;
   POS.pts.forEach((p, k) => { if (k !== POS.sel && p.n === n) p.n = null; });
@@ -4296,7 +4377,7 @@ $("vposlu").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && e.t
 // ---- confronto delle posizioni salvate: affiancate (2-3 per schermata) o sovrapposte su un campo, con i filtri di oggi
 const POSV = { mode: "side", per: 2, at: 0 };
 try { Object.assign(POSV, JSON.parse(localStorage.getItem("volleycut:posv") || "{}"), { at: 0 }); } catch (e) { /* valori di partenza */ }
-const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel })); } catch (e) { /* niente */ } };
+const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel, oppRole: !!POSV.oppRole })); } catch (e) { /* niente */ } };
 // posizioni scelte da confrontare (per istante): se ce n'e' almeno una, il confronto mostra solo quelle
 const POSSEL = new Set();
 const posKey = s => String(Math.round(s.t * 1000));
@@ -4332,11 +4413,19 @@ async function posFrame(t) {                               // fotogramma all'ist
 }
 function posInfo(x) {
   const f = x.found;
-  if (!f) return fmt(x.snap.t) + (x.snap.touch ? " · tocco non trovato" : "");
+  if (!f) return fmt(x.snap.t) + (x.snap.touch ? " · tocco non trovato" : "") + (x.snap.orot ? " · loro P" + x.snap.orot : "");
   const t = f.t;
   const gk = f.g && genKind(f.p, SCOUT);
-  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (gk ? " · " + GENL[gk] : t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + " · " + fmt(x.snap.t);
+  const or = posOppRot(x.snap);
+  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (gk ? " · " + GENL[gk] : t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + (or ? " · loro P" + or : "") + " · " + fmt(x.snap.t);
 }
+// avversarie nel confronto: rotazione (dalla formazione, altrimenti quella salvata), etichetta numero+ruolo, colore per ruolo
+const posOppRot = snap => { const a = snap && snap.touch ? oppAtKey(snap.touch) : null; return a ? a.rot : (snap && snap.orot) || null; };
+const posOppLabel = (p, snap) => (p.n !== null && p.n !== undefined ? String(p.n) : "") + oppRole(snap, p);
+const posOppColor = (p, snap) => PosLib.ROLE_COL[oppRole(snap, p)] || PosLib.GREY;
+const posSvgOpts = () => ({ oppLabel: posOppLabel });
+const posOverOpts = col => Object.assign({ color: col, r: 3.4, label: () => "" }, POSV.oppRole ? { oppColor: posOppColor } : {});
+const posRoleLegend = () => (POSV.oppRole ? ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: "loro: " + ROLE_NAME[r] })) : []);
 const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
 let POSL = [];
 let POSSIDE = [], POSTMP = null;                         // POSTMP: solo le posizioni di una clip (clic sul segno con il numero)
@@ -4344,7 +4433,9 @@ function posShow() {
   const filt = posList(), ps = D.positions || [];
   const chosen = ps.map((snap, i) => ({ snap, i, found: posFound(snap.touch) })).filter(x => POSSEL.has(posKey(x.snap)));
   const tmp = POSTMP ? ps.map((snap, i) => ({ snap, i, found: posFound(snap.touch) })).filter(x => POSTMP.includes(x.i)) : null;
-  POSL = tmp && tmp.length ? tmp : chosen.length ? chosen : filt;
+  const orot = +POSV.orot || 0, rotOk = x => !orot || posOppRot(x.snap) === orot;
+  POSL = tmp && tmp.length ? tmp : chosen.length ? chosen.filter(rotOk) : filt.filter(rotOk);
+  $("posorot").value = String(orot); $("posrole").checked = !!POSV.oppRole; $("posrolel").hidden = POSV.mode !== "over";
   const seen = new Set(filt.map(x => x.i));
   POSSIDE = filt.concat(chosen.filter(x => !seen.has(x.i))).sort((a, b) => a.snap.t - b.snap.t);
   $("possel").hidden = !!POSV.hideSel;
@@ -4360,6 +4451,7 @@ function posShow() {
   $("posper").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.n === POSV.per));
   $("posper").hidden = $("posprev").hidden = $("posnext").hidden = POSV.mode !== "side";
   $("posflt").textContent = tmp && tmp.length ? "Posizioni di questa clip (" + tmp.length + ")" : chosen.length ? "Solo le posizioni spuntate (" + chosen.length + ")" : fltOn() ? "Con i filtri scelti per le clip" : "";
+  if (orot && !(tmp && tmp.length)) $("posflt").textContent += ($("posflt").textContent ? " · " : "") + "solo con le avversarie in P" + orot;
   const n = POSL.length;
   if (!n) { $("poscount").textContent = ""; $("posbody").innerHTML = '<p class="mut">Nessuna posizione con questi filtri. Le posizioni si segnano con «Posizioni» sul video (Maiusc+P).</p>'; return; }
   if (POSV.mode === "over") {
@@ -4368,14 +4460,15 @@ function posShow() {
     const col = snap => cm.get(LV.tagKey((snap.tags || [])[0] || "")) || PosLib.GREY;
     const cnt = new Map(); POSL.forEach(x => { const k = LV.tagKey((x.snap.tags || [])[0] || ""); cnt.set(k, (cnt.get(k) || 0) + 1); });
     const name = new Map(); POSL.forEach(x => { const t = (x.snap.tags || [])[0]; if (t) name.set(LV.tagKey(t), t); });
-    $("posbody").innerHTML = '<div class="posover">' + PosLib.courtSvg(POSL.map(x => x.snap), { color: col, r: 3.4, label: () => "" }) +
-      '<div class="poslegend">' + [...cnt].map(([k, c]) => '<span><span class="dot" style="background:' + (cm.get(k) || PosLib.GREY) + '"></span>' + esc(k ? name.get(k) : "senza etichetta") + " (" + c + ")</span>").join("") + "</div></div>";
+    $("posbody").innerHTML = '<div class="posover">' + PosLib.courtSvg(POSL.map(x => x.snap), posOverOpts(col)) +
+      '<div class="poslegend">' + [...cnt].map(([k, c]) => '<span><span class="dot" style="background:' + (cm.get(k) || PosLib.GREY) + '"></span>' + esc(k ? name.get(k) : "senza etichetta") + " (" + c + ")</span>").join("") +
+      posRoleLegend().map(i => '<span><span class="dot" style="background:' + i.color + '"></span>' + esc(i.text) + "</span>").join("") + "</div></div>";
     return;
   }
   const page = POSL.slice(POSV.at, POSV.at + POSV.per);
   $("poscount").textContent = (POSV.at + 1) + "-" + (POSV.at + page.length) + " di " + n;
   $("posbody").innerHTML = page.map((x, j) => '<div class="poscard" data-j="' + j + '"><div class="posfr" title="Rivedi la clip"><span class="posnofr">' + fmt(x.snap.t) + "</span></div>" +
-    PosLib.courtSvg([x.snap], {}) + '<div class="posinfo">' + esc(posInfo(x)) + "</div><div>" + posTags(x.snap.tags) +
+    PosLib.courtSvg([x.snap], posSvgOpts()) + '<div class="posinfo">' + esc(posInfo(x)) + "</div><div>" + posTags(x.snap.tags) +
     ' <button class="sm" data-a="edit" title="Correggi le posizioni di questo esempio">Correggi</button> <button class="sm" data-a="del" title="Elimina questo esempio">Elimina</button></div></div>').join("");
   const key = POSV.at + "|" + POSV.per + "|" + n; $("posbody").dataset.k = key;
   (async () => { for (const [j, x] of page.entries()) {
@@ -4402,6 +4495,8 @@ $("posbody").onclick = e => {
 $("cposback").onclick = () => { v.pause(); $("cposback").hidden = true; posShow(); };
 $("posmode").onclick = e => { const b = e.target.closest("button[data-m]"); if (b) { POSV.mode = b.dataset.m; posvSave(); posShow(); } };
 $("posper").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) { POSV.per = +b.dataset.n; POSV.at = Math.floor(POSV.at / POSV.per) * POSV.per; posvSave(); posShow(); } };
+$("posorot").onchange = () => { POSV.orot = +$("posorot").value; POSV.at = 0; posShow(); };
+$("posrole").onchange = () => { POSV.oppRole = $("posrole").checked; posvSave(); posShow(); };
 $("posprev").onclick = () => posPage(-1);
 $("posnext").onclick = () => posPage(1);
 $("posclose").onclick = () => { POSTMP = null; $("posdlg").close(); };
@@ -4422,20 +4517,20 @@ function posLegend(list) {
   const cm = PosLib.colors(list.map(x => x.snap), LV.tagKey), cnt = new Map(), name = new Map();
   list.forEach(x => { const t = (x.snap.tags || [])[0], k = LV.tagKey(t || ""); cnt.set(k, (cnt.get(k) || 0) + 1); if (t) name.set(k, t); });
   return { col: snap => cm.get(LV.tagKey((snap.tags || [])[0] || "")) || PosLib.GREY,
-    items: [...cnt].map(([k, c]) => ({ color: cm.get(k) || PosLib.GREY, text: (k ? name.get(k) : "senza etichetta") + " (" + c + ")" })) };
+    items: [...cnt].map(([k, c]) => ({ color: cm.get(k) || PosLib.GREY, text: (k ? name.get(k) : "senza etichetta") + " (" + c + ")" })).concat(posRoleLegend()) };
 }
 async function posPdfDoc(names) {
   const m = posMatchName(), list = POSL, pages = [];
   if (POSV.mode === "over") {
     const L = posLegend(list);
-    pages.push('<div class="ov">' + PosLib.courtSvg(list.map(x => x.snap), { color: L.col, r: 3.4, label: () => "" }) + "</div><p>" +
+    pages.push('<div class="ov">' + PosLib.courtSvg(list.map(x => x.snap), posOverOpts(L.col)) + "</div><p>" +
       L.items.map(i => '<span class="dot" style="background:' + i.color + '"></span>' + esc(i.text)).join(" &nbsp; ") + "</p>");
   } else {
     for (let a = 0; a < list.length; a += POSV.per) {
       const cards = [];
       for (const x of list.slice(a, a + POSV.per)) {
         const url = await posFrame(x.snap.t);
-        cards.push('<div class="cd">' + (url ? '<img src="' + url + '">' : '<div class="nofr">' + fmt(x.snap.t) + "</div>") + PosLib.courtSvg([x.snap], {}) +
+        cards.push('<div class="cd">' + (url ? '<img src="' + url + '">' : '<div class="nofr">' + fmt(x.snap.t) + "</div>") + PosLib.courtSvg([x.snap], posSvgOpts()) +
           '<p class="in">' + esc(posInfoN(x, names)) + "</p><p>" + (x.snap.tags || []).map(t => '<span class="tg">' + esc(t) + "</span>").join(" ") + "</p></div>");
       }
       pages.push('<div class="row">' + cards.join("") + "</div>");
@@ -4461,7 +4556,7 @@ async function posPng() {                                  // la schermata del c
   if (POSV.mode === "over") {
     const L = posLegend(list), h = Math.round((W - 2 * pad) * 110 / 200);
     c.width = W; c.height = h + 2 * pad + 40; g.fillStyle = "#0e0f10"; g.fillRect(0, 0, c.width, c.height);
-    const im = await posImg(svgUrl(PosLib.courtSvg(list.map(x => x.snap), { color: L.col, r: 3.4, label: () => "" })));
+    const im = await posImg(svgUrl(PosLib.courtSvg(list.map(x => x.snap), posOverOpts(L.col))));
     if (im) g.drawImage(im, pad, pad, W - 2 * pad, h);
     let x = pad; L.items.forEach(i => { g.fillStyle = i.color; g.beginPath(); g.arc(x + 7, h + pad + 21, 7, 0, 7); g.fill(); text(i.text, x + 20, h + pad + 10); x += 40 + g.measureText(i.text).width; });
   } else {
@@ -4471,7 +4566,7 @@ async function posPng() {                                  // la schermata del c
     for (const [j, x] of page.entries()) {
       const X = pad + j * (cw + pad), url = await posFrame(x.snap.t), fi = url && await posImg(url);
       if (fi) g.drawImage(fi, X, pad, cw, fh); else { g.fillStyle = "#2b2f36"; g.fillRect(X, pad, cw, fh); text(fmt(x.snap.t), X + cw / 2 - 30, pad + fh / 2 - 10, 18, "#aaa"); }
-      const im = await posImg(svgUrl(PosLib.courtSvg([x.snap], {})));
+      const im = await posImg(svgUrl(PosLib.courtSvg([x.snap], posSvgOpts())));
       if (im) g.drawImage(im, X, pad + fh + 8, cw, ch);
       text(posInfoN(x, $("posnames").checked), X, pad + fh + ch + 16);
       text((x.snap.tags || []).join(" · "), X, pad + fh + ch + 42, 16, "#9ec1ff");
@@ -4500,6 +4595,112 @@ $("pospdf").onclick = async () => {
   document.body.appendChild(f);
 };
 $("scpos").onclick = () => { POSTMP = null; POSV.at = 0; posShow(); };
+// ---- formazione avversaria (D.opp): sei numeri per zona, palleggiatrice, liberi e cambi per set; rotazione e ruoli da PosLib.oppAt
+const oppAtKey = key => (SCOUT && key ? PosLib.oppAt(SCOUT.points, D.opp, SCOUT.side || "loc", ScoutLib.Rules, key) : null);
+let OPPW = null;                                           // set in modifica: { set, f: { lu, setter, lib, lib2, serve, subs } }
+const oppSets = () => { const ss = SCOUT ? [...new Set(SCOUT.points.map(p => +p.set))].filter(Boolean).sort((a, b) => a - b) : []; return ss.length ? ss : [1, 2, 3, 4, 5]; };
+function oppScoutServe(set) {                              // chi batte per primo secondo lo scout: true = loro, false = noi, null = non si sa
+  const p = SCOUT && SCOUT.points.find(q => String(q.set) === String(set)), t = p && p.touches[0];
+  return t && t.tipo === "Battuta" ? false : t && t.tipo === "Ricezione" ? true : null;
+}
+const oppNum = x => (String(x).trim() === "" ? null : Math.round(+x));
+function oppRead() {                                       // dal dialogo al set in modifica
+  if (!OPPW) return;
+  const f = OPPW.f;
+  f.lu = [...$("oppbody").querySelectorAll("input[data-z]")].sort((a, b) => a.dataset.z - b.dataset.z).map(i => oppNum(i.value));
+  f.setter = oppNum($("oppset").value); f.lib = oppNum($("opplib").value); f.lib2 = oppNum($("opplib2").value);
+  const sv = $("oppserve").value; f.serve = sv === "" ? undefined : sv === "loro";
+}
+function oppSyncSetter() {                                 // la palleggiatrice si sceglie tra le sei in campo
+  const sel = $("oppset"), cur = sel.value;
+  const lu = [...$("oppbody").querySelectorAll("input[data-z]")].map(i => oppNum(i.value)).filter(n => n !== null);
+  sel.innerHTML = '<option value="">?</option>' + lu.map(n => '<option value="' + n + '">#' + n + "</option>").join("");
+  sel.value = lu.includes(oppNum(cur)) ? cur : "";
+}
+const oppEmpty = () => ({ lu: [null, null, null, null, null, null], setter: null, lib: null, lib2: null, subs: [] });
+function oppTab(set) {                                     // passa a un altro set tenendo quello che si e' scritto
+  if (OPPW) { oppRead(); OPPW.all[OPPW.set] = OPPW.f; }
+  const all = OPPW ? OPPW.all : JSON.parse(JSON.stringify((D.opp && D.opp.sets) || {}));
+  const f = all[String(set)] || oppEmpty();
+  if (!f.subs) f.subs = [];
+  OPPW = { set: String(set), f, all };
+  oppRender();
+}
+function oppRender() {
+  const f = OPPW.f, set = OPPW.set;
+  $("opptabs").innerHTML = oppSets().map(s => '<button data-s="' + s + '"' + (String(s) === set ? ' class="on"' : "") + ">Set " + s + "</button>").join("");
+  const z = n => '<label>zona ' + n + '<input type="number" min="0" max="99" data-z="' + n + '" value="' + (f.lu[n - 1] ?? "") + '"></label>';
+  const ss = oppScoutServe(set);
+  $("oppbody").innerHTML = '<div class="oppc"><div class="oppnet">rete</div>' + [4, 3, 2, 5, 6, 1].map(z).join("") + "</div>" +
+    '<div class="row"><label>Palleggiatrice <select id="oppset"></select></label><label>Libero <input type="number" min="0" max="99" id="opplib" value="' + (f.lib ?? "") + '"></label>' +
+    '<label>Libero di riserva <input type="number" min="0" max="99" id="opplib2" value="' + (f.lib2 ?? "") + '"></label>' +
+    '<label' + (ss === null ? "" : " hidden") + ' title="Lo scout non dice chi batte per primo in questo set">Batte per prima <select id="oppserve"><option value="">?</option><option value="noi">noi</option><option value="loro">loro</option></select></label></div>' +
+    "<h3>Cambi</h3>" + (f.subs.length ? f.subs.map((c, k) => '<div class="oppsub">prima del punto ' + c.loc + "-" + c.osp + " (locali-ospiti): esce #" + c.out + ", entra #" + c.inn +
+      ' <button class="sm" data-del="' + k + '" title="Togli il cambio">&times;</button></div>').join("") : '<p class="mut">Nessun cambio.</p>') +
+    '<div class="oppsub">prima del punto <input type="number" min="0" id="oppsl" title="Punti dei locali">-<input type="number" min="0" id="oppso" title="Punti degli ospiti">' +
+    '<button class="sm" id="oppsubnow" title="Il punteggio del punto che si vede ora nel video">dal punto attuale</button> esce #<input type="number" min="0" max="99" id="oppsout"> entra #<input type="number" min="0" max="99" id="oppsin">' +
+    '<button class="sm" id="oppsadd">Aggiungi</button></div>';
+  oppSyncSetter(); $("oppset").value = f.setter ?? "";
+  $("oppserve").value = f.serve === true ? "loro" : f.serve === false ? "noi" : "";
+  $("oppbody").querySelectorAll("input[data-z]").forEach(i => { i.oninput = oppSyncSetter; });
+  $("oppbody").querySelectorAll("input").forEach(i => { i.onkeydown = e => e.stopPropagation(); });
+  $("oppbody").querySelectorAll("button[data-del]").forEach(b => { b.onclick = () => { oppRead(); f.subs.splice(+b.dataset.del, 1); oppRender(); }; });
+  $("oppsubnow").onclick = () => {
+    const k = posGuessTouch(v.currentTime);
+    if (!k) { $("opperr").textContent = "Nessun punto dello scout in questo momento del video."; return; }
+    if (String(k.set) !== OPPW.set) oppTab(k.set);
+    $("oppsl").value = k.loc; $("oppso").value = k.osp;
+  };
+  $("oppsadd").onclick = () => {
+    const c = { loc: oppNum($("oppsl").value), osp: oppNum($("oppso").value), out: oppNum($("oppsout").value), inn: oppNum($("oppsin").value) };
+    if (Object.values(c).some(x => x === null)) { $("opperr").textContent = "Per il cambio servono punteggio, chi esce e chi entra."; return; }
+    oppRead(); OPPW.f.subs.push(c); OPPW.f.subs.sort((a, b) => a.loc + a.osp - b.loc - b.osp); $("opperr").textContent = ""; oppRender();
+  };
+}
+function oppCheck(set, f) {                                // messaggio d'errore oppure ""
+  const lu = f.lu || [];
+  if (lu.every(n => n === null) && f.setter === null) return "";
+  if (lu.some(n => n === null) || new Set(lu).size !== 6) return "Set " + set + ": servono sei numeri diversi, uno per zona.";
+  if (f.setter === null || !lu.includes(f.setter)) return "Set " + set + ": scegli la palleggiatrice tra le sei in campo.";
+  if (f.lib !== null && lu.includes(f.lib)) return "Set " + set + ": il libero non puo' essere tra le sei in campo.";
+  let st;
+  try { st = ScoutLib.Rules.start({ set: +set, lu, setter: f.setter, serve: false, lib: f.lib, lib2: f.lib2 }); } catch (e) { return "Set " + set + ": " + e.message; }
+  for (const c of f.subs || []) {                          // chi e' in campo non dipende dalla rotazione: i cambi si provano in ordine
+    if (c.out === c.inn) return "Cambio prima del " + c.loc + "-" + c.osp + ": chi esce e chi entra sono la stessa.";
+    try { st = ScoutLib.Rules.sub(st, c.out, c.inn); } catch (e) { return "Cambio prima del " + c.loc + "-" + c.osp + ": " + e.message; }
+  }
+  return "";
+}
+function oppSaveAll() {
+  oppRead();
+  const all = OPPW.all; all[OPPW.set] = OPPW.f;
+  for (const [s, f] of Object.entries(all)) { const m = oppCheck(s, f); if (m) { $("opperr").textContent = m; return false; } }
+  const sets = {};
+  for (const [s, f] of Object.entries(all)) if (!f.lu.every(n => n === null)) sets[s] = Object.assign({ lu: f.lu, setter: f.setter, lib: f.lib, lib2: f.lib2, subs: f.subs || [] }, typeof f.serve === "boolean" ? { serve: f.serve } : {});
+  D.opp = Object.keys(sets).length ? { sets } : null;
+  $("opperr").textContent = "";
+  store.save(); markDirty(true);
+  if (POS) posRender();
+  return true;
+}
+function oppShow(set) {
+  OPPW = null; $("opperr").textContent = "";
+  oppTab(set || (posGuessTouch(v.currentTime) || {}).set || oppSets()[0]);
+  if (!$("oppdlg").open) $("oppdlg").showModal();
+}
+$("scopp").onclick = () => oppShow();
+$("opptabs").onclick = e => { const b = e.target.closest("button[data-s]"); if (b) { $("opperr").textContent = ""; oppTab(b.dataset.s); } };
+$("oppsave").onclick = () => { if (oppSaveAll()) { const s = OPPW.set; OPPW = null; oppTab(s); } };
+$("oppcopy").onclick = () => {
+  oppRead();
+  const ss = oppSets().map(String), i = ss.indexOf(OPPW.set), prev = i > 0 && OPPW.all[ss[i - 1]];
+  if (!prev || prev.lu.every(n => n === null)) { $("opperr").textContent = "Il set precedente non ha la formazione."; return; }
+  OPPW.f = Object.assign(JSON.parse(JSON.stringify(prev)), { subs: [] }); delete OPPW.f.serve;
+  OPPW.all[OPPW.set] = OPPW.f; $("opperr").textContent = ""; oppRender();
+};
+$("oppclear").onclick = () => { OPPW.f = oppEmpty(); OPPW.all[OPPW.set] = OPPW.f; oppRender(); };
+$("oppclose").onclick = () => $("oppdlg").close();
+$("oppdlg").addEventListener("keydown", e => e.stopPropagation());   // i tasti scritti nel dialogo non sono scorciatoie della pagina
 $("vposcmp").onclick = () => { posEnd(false); POSTMP = null; POSV.at = 0; posShow(); };
 $("vpostch").onchange = () => { if (!POS || !POS.touch) return; const x = $("vpostch").value; POS.touch = Object.assign({}, POS.touch, { i: x === "" ? null : x === "g" ? "g" : +x }); posRender(); };
 $("vpostags").onclick = e => { const b = e.target.closest("button[data-j]"); if (b && POS) { e.stopPropagation(); POS.tags.splice(+b.dataset.j, 1); posRender(); } };
@@ -5805,6 +6006,7 @@ restoreScout(store.loadScout());
 LIVE = D.empty ? null : store.loadLive(); liveRefresh();
 if (!D.empty && saved && saved.length && !D.court) D.court = store.loadCourt();     // campo segnato e non ancora salvato su file
 if (!D.empty && saved && saved.length && !(D.positions && D.positions.length)) D.positions = store.loadPos() || D.positions;   // posizioni non ancora salvate su file
+if (!D.empty && saved && saved.length && !D.opp) D.opp = store.loadOpp();          // formazione avversaria non ancora salvata su file
 renderRows(); stats(); draw(); markDirty(!!(saved && saved.length)); requestAnimationFrame(tick);
 
 // ---- vista per telefono e tablet (sola lettura): docs/2026-11-26-vista-telefono-design.md
