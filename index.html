@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261208-2131">
+<meta name="vsv-versione" content="20261208-2145">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -34,7 +34,7 @@ dialog.posdlg{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0
 .poscard{flex:1 1 0;min-width:260px;max-width:min(620px,calc((100vh - 210px) / 1.15));display:flex;flex-direction:column;gap:6px}.poscard svg,.posover svg{width:100%;display:block;border-radius:6px}
 .posfr{cursor:pointer;aspect-ratio:16/9;background:#2b2f36;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}.posfr img{width:100%;height:100%;object-fit:cover}
 .posnofr{color:#aaa;font-size:14px}.posinfo{font-size:15px}.posover{width:min(100%,1100px)}.poslegend{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin-top:6px}
-#scflt.inpos{margin:6px 0 2px}#scflt.inpos #ftag{display:none}#poswrap{display:flex;gap:14px;align-items:flex-start}#poswrap #posbody{flex:1;min-width:0}
+#scflt.inpos{margin:6px 0 2px}#scflt.inpos #ftag,#scflt.inpos #fcount{display:none}#poswrap{display:flex;gap:14px;align-items:flex-start}#poswrap #posbody{flex:1;min-width:0}
 #possel{flex:0 0 260px;max-height:calc(100vh - 120px);overflow:auto;font-size:14px;border-right:1px solid #333;padding-right:8px}
 #possel label{display:flex;gap:6px;align-items:flex-start;padding:3px 0;cursor:pointer}#possel .tagp{font-size:12px}
 .poslegend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -382,7 +382,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <button class="sm" id="scdet" title="Scollega solo questa clip">scollega</button>
   </div>
   <div class="row" id="scflt" hidden>
-    <span class="mut">Filtra le clip per scout:</span>
+    <span class="mut" id="scflth">Filtra le clip per scout:</span>
     <details class="msel" id="fset" title="Set"><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="fplayer" title="Giocatore: clip in cui ha toccato la palla"><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="fskill" title="Fondamentale"><summary></summary><div class="mlist"></div></details>
@@ -4437,7 +4437,8 @@ function posShow() {
   const chosen = ps.map((snap, i) => ({ snap, i, found: posFound(snap.touch) })).filter(x => POSSEL.has(posKey(x.snap)));
   const tmp = POSTMP ? ps.map((snap, i) => ({ snap, i, found: posFound(snap.touch) })).filter(x => POSTMP.includes(x.i)) : null;
   const orot = +POSV.orot || 0, rotOk = x => !orot || posOppRot(x.snap) === orot;
-  POSL = tmp && tmp.length ? tmp : chosen.length ? chosen.filter(rotOk) : filt.filter(rotOk);
+  const inFilt = new Set(filt.map(x => x.i)), fltOk = x => inFilt.has(x.i);           // i filtri dello scout valgono anche per le spuntate
+  POSL = tmp && tmp.length ? tmp : chosen.length ? chosen.filter(x => rotOk(x) && fltOk(x)) : filt.filter(rotOk);
   $("posorot").value = String(orot); $("posrole").checked = !!POSV.oppRole; $("posrolel").hidden = POSV.mode !== "over";
   const seen = new Set(filt.map(x => x.i));
   POSSIDE = filt.concat(chosen.filter(x => !seen.has(x.i))).sort((a, b) => a.snap.t - b.snap.t);
@@ -4453,7 +4454,7 @@ function posShow() {
   $("posmode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === POSV.mode));
   $("posper").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.n === POSV.per));
   $("posper").hidden = $("posprev").hidden = $("posnext").hidden = POSV.mode !== "side";
-  $("posflt").textContent = tmp && tmp.length ? "Posizioni di questa clip (" + tmp.length + ")" : chosen.length ? "Solo le posizioni spuntate (" + chosen.length + ")" : fltOn() ? "Con i filtri scelti per le clip" : "";
+  $("posflt").textContent = tmp && tmp.length ? "Posizioni di questa clip (" + tmp.length + ")" : chosen.length ? "Solo le posizioni spuntate (" + chosen.length + ")" + (fltOn() ? " che passano i filtri sui tocchi" : "") : fltOn() ? "Con i filtri sui tocchi" : "";
   if (orot && !(tmp && tmp.length)) $("posflt").textContent += ($("posflt").textContent ? " · " : "") + "solo con le avversarie in P" + orot;
   const n = POSL.length;
   if (!n) { $("poscount").textContent = ""; $("posbody").innerHTML = '<p class="mut">Nessuna posizione con questi filtri. Le posizioni si segnano con «Posizioni» sul video (Maiusc+P).</p>'; return; }
@@ -4509,11 +4510,11 @@ let POSFLTHOME = null;
 function posFltIn() {
   if (POSFLTHOME) return;
   const f = $("scflt"); POSFLTHOME = { parent: f.parentNode, next: f.nextSibling };
-  $("posdlg").insertBefore(f, $("posflt")); f.classList.add("inpos");
+  $("posdlg").insertBefore(f, $("posflt")); f.classList.add("inpos"); $("scflth").textContent = "Filtra i tocchi delle posizioni:";
 }
 function posFltOut() {
   if (!POSFLTHOME) return;
-  const f = $("scflt"); POSFLTHOME.parent.insertBefore(f, POSFLTHOME.next); f.classList.remove("inpos"); POSFLTHOME = null;
+  const f = $("scflt"); POSFLTHOME.parent.insertBefore(f, POSFLTHOME.next); f.classList.remove("inpos"); $("scflth").textContent = "Filtra le clip per scout:"; POSFLTHOME = null;
 }
 $("posselbtn").onclick = () => { POSV.hideSel = !POSV.hideSel; $("possel").hidden = POSV.hideSel; posvSave(); };
 $("posdlg").addEventListener("keydown", e => {
