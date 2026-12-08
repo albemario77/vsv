@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261208-0851">
+<meta name="vsv-versione" content="20261208-1310">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2033,7 +2033,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = MobLib;
 
 // Posizioni dall'alto: calcoli senza interfaccia (campo, tocco legato, filtro, colori, campetto SVG).
 // Campo in metri: x 0-18 lungo il campo (fondo 1 a x=0, rete a x=9), y 0-9 lungo la rete.
-// Un esempio: { t, touch: {set, loc, osp, i} | null, us: 1|2 (meta' nostra), pts: [{x, y, s: "n"|"a", n}], tags: [] }
+// Un esempio: { t, touch: {set, loc, osp, i} | null (i = "g": l'errore / punto generico che chiude il punto), us: 1|2 (meta' nostra), pts: [{x, y, s: "n"|"a", n}], tags: [] }
 const PosLib = (() => {
   const PAL = ["#34c759", "#ff3b30", "#0a84ff", "#ffcc00", "#bf5af2", "#ff9f0a"], GREY = "#8e8e93";
 
@@ -2062,7 +2062,7 @@ const PosLib = (() => {
     if (!key) return null;
     const p = (points || []).find(q => String(q.set) === String(key.set) && q.loc === key.loc && q.osp === key.osp);
     if (!p) return null;
-    return { p, t: typeof key.i === "number" && p.touches[key.i] ? p.touches[key.i] : null };
+    return { p, t: typeof key.i === "number" && p.touches[key.i] ? p.touches[key.i] : null, g: key.i === "g" };
   }
 
   // senza filtri sui tocchi conta solo l'etichetta dell'esempio; con i filtri serve il tocco legato
@@ -4153,7 +4153,12 @@ function posUs(pts, t) {                                   // meta' nostra: dai 
 }
 function posGuessTouch(t) {                                // tocco con istante prima di t; senza istanti il punto della clip
   if (!SCOUT) return null;
-  const k = PosLib.touchAt(SCOUT.points, t); if (k) return k;
+  let k = PosLib.touchAt(SCOUT.points, t);
+  const kf = k && PosLib.findTouch(SCOUT.points, k), kt = kf && kf.t ? kf.t.t : -Infinity;
+  let gp = null;                                           // errore / punto generico dopo l'ultimo tocco: vale quello
+  for (const p of SCOUT.points) if (genKind(p, SCOUT) && typeof p.t === "number" && p.t <= t + 0.2 && p.t >= kt && (!gp || p.t >= gp.t)) gp = p;
+  if (gp) k = { set: gp.set, loc: gp.loc, osp: gp.osp, i: "g" };
+  if (k) return k;
   const r = sorted().find(x => x.sp && x.start <= t && t <= x.end), p = r && SCOUT.points[r.sp - 1];
   return p ? { set: p.set, loc: p.loc, osp: p.osp, i: null } : null;
 }
@@ -4161,8 +4166,8 @@ const posFound = touch => (SCOUT ? PosLib.findTouch(SCOUT.points, touch) : null)
 // segno 📍 negli elenchi: posizioni salvate legate a un tocco (stesso set, punteggio e tocco del punto) o dentro una clip
 function posOfTouch(w) {
   const ps = D.positions || [];
-  if (!ps.length || !w || !w.p || !w.tch || w.tch.gen) return [];
-  const i = w.p.touches.indexOf(w.tch);
+  if (!ps.length || !w || !w.p || !w.tch) return [];
+  const i = w.tch.gen ? "g" : w.p.touches.indexOf(w.tch);
   return ps.map((s, k) => k).filter(k => { const t = ps[k].touch; return !!t && t.i === i && String(t.set) === String(w.p.set) && t.loc === w.p.loc && t.osp === w.p.osp; });
 }
 function posInClip(r) {
@@ -4234,7 +4239,8 @@ function posRender() {
     : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
   const ts = found && found.p ? found.p.touches : [];
   $("vpostch").innerHTML = '<option value="">nessun tocco</option>' + ts.map((t, i) => '<option value="' + i + '"' + (POS.touch && POS.touch.i === i ? " selected" : "") + ">" +
-    esc("Set " + found.p.set + " " + found.p.loc + "-" + found.p.osp + " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "")) + "</option>").join("");
+    esc("Set " + found.p.set + " " + found.p.loc + "-" + found.p.osp + " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "")) + "</option>").join("") +
+    (found && found.p && genKind(found.p, SCOUT) ? '<option value="g"' + (POS.touch.i === "g" ? " selected" : "") + ">" + esc("Set " + found.p.set + " " + found.p.loc + "-" + found.p.osp + " · " + GENL[genKind(found.p, SCOUT)]) + "</option>" : "");
   if (!POS.touch || POS.touch.i === null || POS.touch.i === undefined) $("vpostch").value = "";
   $("ttags").innerHTML = allTags().map(t => '<option value="' + esc(t) + '">').join("");
   $("vpostags").innerHTML = '<span class="mut">Etichette</span>' + POS.tags.map((t, j) => '<span class="tagp">' + esc(t) + '<button class="sm" data-j="' + j + '" title="Togli">&times;</button></span>').join("") +
@@ -4327,7 +4333,8 @@ function posInfo(x) {
   const f = x.found;
   if (!f) return fmt(x.snap.t) + (x.snap.touch ? " · tocco non trovato" : "");
   const t = f.t;
-  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + " · " + fmt(x.snap.t);
+  const gk = f.g && genKind(f.p, SCOUT);
+  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (gk ? " · " + GENL[gk] : t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + " · " + fmt(x.snap.t);
 }
 const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
 let POSL = [];
@@ -4493,7 +4500,7 @@ $("pospdf").onclick = async () => {
 };
 $("scpos").onclick = () => { POSTMP = null; POSV.at = 0; posShow(); };
 $("vposcmp").onclick = () => { posEnd(false); POSTMP = null; POSV.at = 0; posShow(); };
-$("vpostch").onchange = () => { if (!POS || !POS.touch) return; const x = $("vpostch").value; POS.touch = Object.assign({}, POS.touch, { i: x === "" ? null : +x }); posRender(); };
+$("vpostch").onchange = () => { if (!POS || !POS.touch) return; const x = $("vpostch").value; POS.touch = Object.assign({}, POS.touch, { i: x === "" ? null : x === "g" ? "g" : +x }); posRender(); };
 $("vpostags").onclick = e => { const b = e.target.closest("button[data-j]"); if (b && POS) { e.stopPropagation(); POS.tags.splice(+b.dataset.j, 1); posRender(); } };
 $("vmetno").onclick = metEnd;
 $("vmetnet").onchange = () => {
