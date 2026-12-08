@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261208-1752">
+<meta name="vsv-versione" content="20261208-1916">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2094,7 +2094,7 @@ const PosLib = (() => {
 
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   // campo 18x9 in viewBox 0 0 200 110 (margine 10, 10 px al metro). opts: label(n) testo del pallino nostro,
-  // color(snap, i) colore per esempio (vista sovrapposta), oppLabel(p, snap) / oppColor(p, snap) testo e colore dei pallini
+  // labOut: etichetta delle avversarie accanto al pallino (campo piccolo del pannello); color(snap, i) colore per esempio (vista sovrapposta), oppLabel(p, snap) / oppColor(p, snap) testo e colore dei pallini
   // avversari, sel {i, k} pallino selezionato, r raggio
   function courtSvg(snaps, opts) {
     // y disegnato dal basso: chi guarda la rete (verso destra) ha la zona 4 alla sua sinistra, cioe' in alto (y=9 nella
@@ -2111,7 +2111,9 @@ const PosLib = (() => {
         : o.oppLabel ? String(o.oppLabel(p, snap) || "") : "";
       s += '<g data-i="' + i + '" data-k="' + k + '" style="cursor:pointer"><circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="' + rr +
         '" fill="' + col + '" stroke="' + (on ? "#fff" : "#000") + '" stroke-width="' + (on ? 1.4 : 0.6) + '"/>' +
-        (lab ? '<text x="' + X(p.x).toFixed(1) + '" y="' + (Y(p.y) + 1.6).toFixed(1) + '" font-size="' + (lab.length > 2 ? 2.6 : 4.4) +
+        (lab && o.labOut && p.s !== "n" ? '<text x="' + (X(p.x) > 170 ? X(p.x) - rr - 0.8 : X(p.x) + rr + 0.8).toFixed(1) + '" y="' + (Y(p.y) + 2.4).toFixed(1) +
+          '" font-size="7" text-anchor="' + (X(p.x) > 170 ? "end" : "start") + '" font-family="system-ui,sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width=".9" paint-order="stroke">' + esc(lab) + "</text>"
+        : lab ? '<text x="' + X(p.x).toFixed(1) + '" y="' + (Y(p.y) + 1.6).toFixed(1) + '" font-size="' + (lab.length > 2 ? 2.6 : 4.4) +
           '" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" fill="#000">' + esc(lab) + "</text>" : "") + "</g>";
     }));
     return s + "</svg>";
@@ -4281,7 +4283,7 @@ function posRender() {
   const us = POS.us = posUs(POS.pts, POS.t), found = posFound(POS.touch);
   $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
   $("vposrm").hidden = POS.edit === null;
-  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel } });
+  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, labOut: true });
   const used = new Set(POS.pts.map(p => p.n)), lu = posLineup(found);
   $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
     : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
