@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261208-1310">
+<meta name="vsv-versione" content="20261208-1610">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -17,7 +17,7 @@ body:not(.inapp) .apponly{display:none}
 .vtabs button+button{border-left:1px solid var(--line)}
 .vtabs button.on{background:var(--acc);color:#fff;cursor:default}
 .tbar{gap:8px}
-.tgrp{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;padding:3px 6px;border:1px solid var(--line);border-radius:9px}
+.tgrp{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;padding:3px 6px;border:1px solid var(--line);border-radius:9px}.tgrp[hidden]{display:none}
 .tgrp>.gl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .altro{position:relative;display:inline-block}
 .altro>.menu{position:absolute;top:calc(100% + 4px);right:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:250px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
@@ -331,6 +331,10 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
           <select id="suse"><option value="live">fatto nella pagina</option><option value="imp">importato</option></select></label>
           <input type="file" id="sfile" accept=".xlsx" hidden>
           <input type="file" id="sfiled" accept=".dvw,text/plain,application/octet-stream" hidden></span>
+        <span class="tgrp" id="tgscv" hidden>
+          <button id="screp" title="Rapporto dello scout: punti, set, righe da controllare">Rapporto&hellip;</button>
+          <button id="scstat" title="Statistiche come in Volley Coach: ogni numero si clicca e partono le clip di quei tocchi">Statistiche&hellip;</button>
+          <button id="scpos" title="Confronto delle posizioni dall'alto segnate sui fotogrammi, con i filtri scelti">Posizioni&hellip;</button></span>
         <span class="altro"><button id="altbtn" aria-haspopup="true" aria-expanded="false" title="Comandi usati di rado">Altro &#9662;</button>
           <div class="menu" id="altmenu" hidden><button id="seasonstat" title="Statistiche di tutte le partite della cartella della stagione (non serve aprire una partita)">Statistiche della stagione&hellip;</button>
           <button id="compact" title="A revisione finita: crea un video con le sole clip tenute (piu' 2 s per lato) e il suo json, per occupare meno spazio">Compatta video&hellip;</button>
@@ -371,9 +375,6 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <button class="sm" id="scskip" title="Un punto dello scout non ha clip: questa clip e le successive passano al punto seguente">salta un punto</button>
     <button class="sm" id="scnot" title="Questa clip non e' un rally dello scout: la scollega e anticipa le successive">non e' un punto</button>
     <button class="sm" id="scdet" title="Scollega solo questa clip">scollega</button>
-    <button class="sm" id="screp">Rapporto&hellip;</button>
-    <button class="sm" id="scstat" title="Statistiche come in Volley Coach: ogni numero si clicca e partono le clip di quei tocchi">Statistiche&hellip;</button>
-    <button class="sm" id="scpos" title="Confronto delle posizioni dall'alto segnate sui fotogrammi, con i filtri scelti">Posizioni&hellip;</button>
   </div>
   <div class="row" id="scflt" hidden>
     <span class="mut">Filtra le clip per scout:</span>
@@ -2808,7 +2809,7 @@ function stats() {
 }
 let fltFor = null;
 function scoutBar() {
-  $("scbar").hidden = !SCOUT; $("scflt").hidden = !SCOUT;
+  $("scbar").hidden = !SCOUT; $("scflt").hidden = !SCOUT; $("tgscv").hidden = !SCOUT;
   if (!SCOUT || !MATCH) { fltFor = null; fltReset(); return; }
   if (fltFor !== SCOUT) { fltFor = SCOUT; fillFilters(); }
   $("scinfo").innerHTML = SCOUT.points.length + " punti &middot; " + MATCH.pairs.length + " clip abbinate" +
