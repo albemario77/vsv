@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261208-0802">
+<meta name="vsv-versione" content="20261208-0851">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -51,7 +51,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,Segoe
 video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vbox{display:flex;flex-direction:column;max-width:100%;position:relative}
 #vzoom{position:absolute;left:0;right:0;top:0;bottom:60px;touch-action:none;cursor:zoom-in}
-#vzc{position:absolute;left:0;top:0;right:0;bottom:12px;width:100%;height:calc(100% - 12px);display:none;pointer-events:none;clip-path:inset(0 0 48px 0);background:#000;border-radius:6px}
+#vzc{position:absolute;left:0;top:0;right:0;bottom:12px;width:100%;height:calc(100% - 12px);display:none;pointer-events:none;clip-path:inset(0 0 48px 0);background:#000;border-radius:6px;margin:0;border:0}
 #vzc.on{display:block}
 #vgc{position:absolute;left:0;top:0;pointer-events:none;display:none;background:transparent;border:0;border-radius:0;margin:0}
 #vgc.on{display:block}
@@ -3760,6 +3760,8 @@ function zoomDraw() {
   gridDraw();
   if (Z.s <= 1) return;
   const c = $("vzc"), w = v.clientWidth, h = v.clientHeight, d = devicePixelRatio || 1;
+  // esattamente sopra il video, come la tela della griglia (se no la griglia non cade sulle righe ingrandite)
+  c.style.left = v.offsetLeft + "px"; c.style.top = v.offsetTop + "px"; c.style.width = w + "px"; c.style.height = h + "px";
   if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
   const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
   if (!v.videoWidth) return;
