@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-1143">
+<meta name="vsv-versione" content="20261209-1421">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -5112,7 +5112,8 @@ const touchKey = t => (t ? t.set + ":" + t.loc + ":" + t.osp : "");
 function stampGo(i) {
   STP = i; SEL = i; selScroll = true;
   const e = LIVE.ev[i], k = touchKey(touchAt(i));
-  if (k !== stampKey) {                                     // punto nuovo: il video va all'inizio della sua clip
+  // punto nuovo: il video va all'inizio della sua clip (all'avvio sempre, poi solo con «a fine punto vai alla clip successiva»)
+  if (k !== stampKey && (!stampKey || $("svjump").checked)) {
     const c = kept().find(r => e.t >= r.start - 1 && e.t <= r.end + 1);
     v.pause(); seek(Math.max(0, c ? c.start : e.t - 3));
   }
