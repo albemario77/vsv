@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-1055">
+<meta name="vsv-versione" content="20261209-1108">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4128,14 +4128,16 @@ function vcTarget() {                                      // a chi va il clic: 
   if (!vcMap() || !v.videoWidth) return null;
   if ($("ledlg").open && $("ledlg").classList.contains("side") && LEC && $("lecr") && !$("lecr").hidden) return "le";
   if (svOn && !$("ledlg").open && C && C.n && C.step !== "vote") return "sv";
+  if (svOn && !$("ledlg").open && !C && gtrEv()) return "gt";              // punto avversario appena inserito (F4)
   return null;
 }
 function vcClick(q, blk) {
   const t = vcTarget(), r = t && vcPoint(...vidPx(q), blk);
   if (!r) return false;
+  if (t === "gt") { if (!r.net) gtrPoint(r.p); gridDraw(); return true; }   // punto avversario: niente muro
   if (r.net) {                                             // muro: solo per attacco e pallonetto, dopo la partenza
     if (t === "le") {
-      if (LEC.next === 1 && "AP".includes($("les").value) && !LEC.pm) { LEC.pm = r.p; LEC.setm = true; $("lepm").checked = true; leCourt(); }
+      if (LEC.next === 1 && "AP".includes(leSk()) && !LEC.pm) { LEC.pm = r.p; LEC.setm = true; $("lepm").checked = true; leCourt(); }
     } else if ((C.s === "A" || C.s === "P") && C.p0 && !C.p1 && !C.pm) { if (r.p) C.pm = r.p; else C.blk = true; svRender(); }
   } else if (t === "le") { leClick(r.p); leCourt(); } else trackPoint(r.p);
   gridDraw();
@@ -4143,7 +4145,8 @@ function vcClick(q, blk) {
 }
 function vcMarks() {
   const t = vcTarget(); if (!t) return [];
-  const pts = t === "le" ? (LEC.shown || []) : [[C.p0, "p0"], [C.pm, "pm"], [C.p1, "p1"]];
+  const ge = t === "gt" && gtrEv();
+  const pts = t === "le" ? (LEC.shown || []) : ge ? [[ge.p0, "p0"], [ge.p1, "p1"]] : [[C.p0, "p0"], [C.pm, "pm"], [C.p1, "p1"]];
   const COL = { p0: "#34c759", pm: "#ffcc00", p1: "#ff3b30" };
   return pts.filter(x => x[0]).map(([p, k]) => ({ px: vcPx(p, k === "pm"), col: COL[k] })).filter(m => m.px);
 }
@@ -5222,7 +5225,7 @@ function openEvDlg(i) {
     leShow(); leCourt();
   }
   // con il campo segnato sul video la finestra sta di lato: il video resta cliccabile
-  const dl = $("ledlg"), side = e.k === "t" && !!vcMap() && !!v.videoWidth;
+  const dl = $("ledlg"), side = (e.k === "t" || e.k === "g" && e.who === "loro" && e.r === "#") && !!vcMap() && !!v.videoWidth;
   if (dl.open) dl.close();
   dl.classList.toggle("side", side);
   if (side) { v.pause(); dl.show(); if (LEC) leCourt(); } else dl.showModal();
@@ -5614,7 +5617,7 @@ function svHead() {
 function svComp() {
   const el = $("svcomp");
   const ge = !C && gtrEv();
-  if (ge) { el.innerHTML = "Punto avversario" + (ge.p0 ? " da " + (ge.z0 || "?") + "&rarr;&hellip;" : "") + '<div class="h">traccia facoltativa sul campo: ' + (ge.p0 ? "ora l'ARRIVO nella nostra meta'" : "PARTENZA nella meta' avversaria e ARRIVO nella nostra (due clic o trascina)") + " &middot; Esc la lascia senza, un numero comincia il tocco seguente</div>"; return; }
+  if (ge) { el.innerHTML = "Punto avversario" + (ge.p0 ? " da " + (ge.z0 || "?") + "&rarr;&hellip;" : "") + '<div class="h">traccia facoltativa sul campo' + (vcMap() ? " o sul video" : "") + ": " + (ge.p0 ? "ora l'ARRIVO nella nostra meta'" : "PARTENZA nella meta' avversaria e ARRIVO nella nostra (due clic o trascina)") + " &middot; Esc la lascia senza, un numero comincia il tocco seguente</div>"; return; }
   if (!C) { el.innerHTML = '<span class="h">' + (playing() ? "Clic su una giocatrice o numero di maglia; ER/PT e gli altri eventi con i pulsanti o F1-F9." : "") + "</span>"; return; }
   const zz = (C.z0 || (C.p0 && LV.zoneAt(...C.p0)) || "") + (C.blk || C.pm ? " M " : C.z0 || C.p0 ? "→" : "") + (C.z1 || (C.p1 && LV.zoneAt(...C.p1)) || "");
   const txt = [fmt(C.t), C.n ? "#" + C.n + " " + esc(pname(+C.n)) : "", C.s ? SKN[C.s] + (C.s === "S" ? " (" + BTN[C.bt || "H"] + ")" : "") : "", zz, "…"].filter(Boolean).join("  ");
