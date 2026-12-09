@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-0851">
+<meta name="vsv-versione" content="20261209-0910">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -34,7 +34,7 @@ dialog.posdlg{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0
 .poscard{flex:1 1 0;min-width:260px;max-width:min(620px,calc((100vh - 210px) / 1.15));display:flex;flex-direction:column;gap:6px}.poscard svg,.posover svg{width:100%;display:block;border-radius:6px}
 .posfr{cursor:pointer;aspect-ratio:16/9;background:#2b2f36;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}.posfr img{width:100%;height:100%;object-fit:cover}
 .posnofr{color:#aaa;font-size:14px}.posinfo{font-size:15px}.posover{width:min(100%,1100px)}.poslegend{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin-top:6px}
-#scflt.inpos{margin:6px 0 2px}#scflt.inpos #ftag,#scflt.inpos #fcount{display:none}#poswrap{display:flex;gap:14px;align-items:flex-start}#poswrap #posbody{flex:1;min-width:0}
+#scflt.inpos{margin:6px 0 2px}#scflt.inpos #ftag,#scflt.inpos #fcount{display:none}.postch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tagt{display:inline-flex;padding:1px 8px;border-radius:12px;border:1px solid #6b7a90;font-size:13px}#poswrap{display:flex;gap:14px;align-items:flex-start}#poswrap #posbody{flex:1;min-width:0}
 #possel{flex:0 0 260px;max-height:calc(100vh - 120px);overflow:auto;font-size:14px;border-right:1px solid #333;padding-right:8px}
 #possel label{display:flex;gap:6px;align-items:flex-start;padding:3px 0;cursor:pointer}#possel .tagp{font-size:12px}
 .poslegend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -4439,6 +4439,9 @@ const posSvgOpts = () => ({ oppLabel: posOppLabel });
 const posOverOpts = col => Object.assign({ color: col, r: 3.4, label: () => "" }, POSV.oppRole ? { oppColor: posOppColor } : {});
 const posRoleLegend = () => (POSV.oppRole ? ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: "avversarie: " + ROLE_NAME[r] })) : []);
 const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
+// etichette del tocco legato alla posizione (o del punto, per gli eventi generici)
+const posTchTags = x => { const f = x.found; return f ? ((f.g ? f.p.tags : f.t && f.t.tags) || []).filter(t => String(t).trim()) : []; };
+const posTchRow = x => { const tg = posTchTags(x); return tg.length ? '<div class="postch"><span class="mut">tocco:</span> ' + tg.map(t => '<span class="tagt">' + esc(t) + "</span>").join(" ") + "</div>" : ""; };
 let POSL = [];
 let POSSIDE = [], POSTMP = null;                         // POSTMP: solo le posizioni di una clip (clic sul segno con il numero)
 function posShow() {
@@ -4481,7 +4484,7 @@ function posShow() {
   const page = POSL.slice(POSV.at, POSV.at + POSV.per);
   $("poscount").textContent = (POSV.at + 1) + "-" + (POSV.at + page.length) + " di " + n;
   $("posbody").innerHTML = page.map((x, j) => '<div class="poscard" data-j="' + j + '"><div class="posfr" title="Rivedi la clip"><span class="posnofr">' + fmt(x.snap.t) + "</span></div>" +
-    PosLib.courtSvg([x.snap], posSvgOpts()) + '<div class="posinfo">' + esc(posInfo(x)) + "</div><div>" + posTags(x.snap.tags) +
+    PosLib.courtSvg([x.snap], posSvgOpts()) + '<div class="posinfo">' + esc(posInfo(x)) + "</div>" + posTchRow(x) + "<div>" + posTags(x.snap.tags) +
     ' <button class="sm" data-a="edit" title="Correggi le posizioni di questo esempio">Correggi</button> <button class="sm" data-a="del" title="Elimina questo esempio">Elimina</button></div></div>').join("");
   const key = POSV.at + "|" + POSV.per + "|" + n; $("posbody").dataset.k = key;
   (async () => { for (const [j, x] of page.entries()) {
