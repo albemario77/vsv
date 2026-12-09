@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-0816">
+<meta name="vsv-versione" content="20261209-0851">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -63,8 +63,8 @@ video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vcal,#vmet{position:absolute;left:6px;top:40px;max-width:calc(100% - 12px);z-index:3;background:rgba(0,0,0,.78);color:#fff;padding:6px 8px;border-radius:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #vcal[hidden]{display:none}
 #vmet[hidden]{display:none}
-#vpos{position:fixed;right:8px;top:56px;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 70px);overflow:auto;z-index:30;background:rgba(18,19,21,.96);color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font-size:13px;display:flex;flex-direction:column;gap:6px}
-#vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:12px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
+#vpos{position:fixed;right:8px;top:56px;width:480px;max-width:calc(100vw - 16px);max-height:calc(100vh - 70px);overflow:auto;z-index:30;background:rgba(18,19,21,.96);color:#eee;border:1px solid #444;border-radius:8px;padding:10px;font-size:14px;display:flex;flex-direction:column;gap:7px}
+#vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:13px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
 #vposcourt svg{width:100%;display:block;border-radius:4px}#vposlu{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposlu button.on{opacity:.45}#vposopp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposopp button.on{opacity:.45}#vposopp button[data-on]{border-color:#e5534b}
 #vpos .vposrow{display:flex;gap:6px;align-items:center}#vpos select{flex:1;min-width:0}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
 #vzoom.on{cursor:grab}
@@ -489,12 +489,12 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <div class="row" id="svbtns">
       <button data-f="1" title="Errore generico nostro">ER noi <kbd>F1</kbd></button>
       <button data-f="2" title="Punto generico nostro">PT noi <kbd>F2</kbd></button>
-      <button data-f="3" title="Errore generico avversario">ER loro <kbd>F3</kbd></button>
-      <button data-f="4" title="Punto generico avversario (anche: il muro avversario fa punto)">PT loro <kbd>F4</kbd></button>
+      <button data-f="3" title="Errore generico avversario">ER avv. <kbd>F3</kbd></button>
+      <button data-f="4" title="Punto generico avversario (anche: il muro avversario fa punto)">PT avv. <kbd>F4</kbd></button>
     </div>
     <div class="row" id="svbtns2">
       <button data-f="5">T.O. noi <kbd>F5</kbd></button>
-      <button data-f="6">T.O. loro <kbd>F6</kbd></button>
+      <button data-f="6">T.O. avv. <kbd>F6</kbd></button>
       <button data-f="7">Provvedimento <kbd>F7</kbd></button>
       <button data-f="8">Cambio <kbd>F8</kbd></button>
       <button data-f="9">Nota <kbd>F9</kbd></button>
@@ -584,7 +584,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <span class="mseg" id="posmode"><button data-m="side">Affiancate</button><button data-m="over">Sovrapposte</button></span>
     <span class="mseg" id="posper" title="Esempi per schermata"><button data-n="2">2</button><button data-n="3">3</button></span>
     <button class="sm" id="posprev" title="Indietro (freccia sinistra)">&#9664;</button><button class="sm" id="posnext" title="Avanti (freccia destra)">&#9654;</button>
-    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">loro: ogni rotazione</option><option value="1">loro P1</option><option value="2">loro P2</option><option value="3">loro P3</option><option value="4">loro P4</option><option value="5">loro P5</option><option value="6">loro P6</option></select><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
+    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">avversarie: ogni rotazione</option><option value="1">avversarie P1</option><option value="2">avversarie P2</option><option value="3">avversarie P3</option><option value="4">avversarie P4</option><option value="5">avversarie P5</option><option value="6">avversarie P6</option></select><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
   <p class="mut" id="posflt"></p>
   <div id="poswrap"><div id="possel"></div><div id="posbody"></div></div>
 </dialog>
@@ -2560,7 +2560,7 @@ function syncBar() {
   $("ckeep").checked = !!(sel && sel.keep); $("csel").checked = !!(sel && sel.sel);
   ctagsSync();
 }
-function playClip(r) { sel = r; seek(r.start); v.play(); renderCine(); if (!r.tch) renderRows(); }
+function playClip(r) { POSPLAY = null; sel = r; seek(r.start); v.play(); renderCine(); if (!r.tch) renderRows(); }
 function stepClip(d) {
   const P = playlist(); if (!P.length) return;
   let i = P.indexOf(sel);
@@ -2577,8 +2577,16 @@ function cineCur(P, t, sel) {
   for (const r of P) if (inW(r) && r.tch.t <= t + 0.3 && (!best || r.tch.t > best.tch.t)) best = r;
   return best || P.find(inW);
 }
+let POSPLAY = null;                                   // riproduzione del tocco di una posizione (dalla finestra Posizioni)
 function cineTick() {
   const P = playlist(), t = v.currentTime;
+  if (POSPLAY) {
+    if (!v.paused && t >= POSPLAY.end) v.pause();
+    if (!scrubbing) $("cseek").value = clamp((t - POSPLAY.start) / (POSPLAY.end - POSPLAY.start), 0, 1) * 1000;
+    $("ctime").textContent = fmt(clamp(t - POSPLAY.start, 0, POSPLAY.end - POSPLAY.start)) + " / " + (POSPLAY.end - POSPLAY.start).toFixed(1) + " s";
+    $("cplay").innerHTML = v.paused ? "&#9654;" : "&#10074;&#10074;";
+    return;
+  }
   if (!v.paused) {
     const cur = cineCur(P, t, sel);
     if (!cur) {
@@ -2610,7 +2618,7 @@ function setCine(on) {
   if (!on && sel && sel.tch) sel = null;                       // la finestra di un tocco non e' una clip
   cine = on; document.body.classList.toggle("cine", on); $("cine").hidden = !on;
   if (!on) $("cstback").hidden = true;                          // il ritorno alle statistiche vale solo dal salto in cinema
-  if (!on) $("cposback").hidden = true;
+  if (!on) { $("cposback").hidden = true; POSPLAY = null; }
   v.controls = !on;
   (on ? $("cvid") : $("vbox")).prepend(v);
   v.after($("vzc"), $("vgc"), $("vzoom"), $("vgbar"), $("vcal"), $("vmet"));  // zoom e griglia seguono il video
@@ -2638,12 +2646,13 @@ $("cprev").onclick = () => stepClip(-1);
 $("cnext").onclick = () => stepClip(1);
 $("cplay").onclick = () => {
   if (!v.paused) { v.pause(); return; }
+  if (POSPLAY) { if (v.currentTime >= POSPLAY.end || v.currentTime < POSPLAY.start - 0.05) seek(POSPLAY.start); v.play(); return; }
   const P = playlist();
   if (sel && P.includes(sel) && v.currentTime >= sel.start - 0.05 && v.currentTime < sel.end) v.play();
   else if (P.length) playClip(P.includes(sel) ? sel : P[0]);
 };
 v.addEventListener("click", () => { if (cine) $("cplay").click(); });
-$("cseek").oninput = e => { if (sel) { scrubbing = true; seek(sel.start + e.target.value / 1000 * (sel.end - sel.start)); } };
+$("cseek").oninput = e => { if (POSPLAY) { scrubbing = true; seek(POSPLAY.start + e.target.value / 1000 * (POSPLAY.end - POSPLAY.start)); } else if (sel) { scrubbing = true; seek(sel.start + e.target.value / 1000 * (sel.end - sel.start)); } };
 $("cseek").onchange = () => { scrubbing = false; };
 $("cspeed").onchange = e => { v.playbackRate = +e.target.value; };
 $("rspeed").onchange = e => { v.playbackRate = +e.target.value; };
@@ -3059,7 +3068,7 @@ function stPartita() {
     h += '<p class="mut">' + sets + "</p><div class=\"stwrap\"><table><tr><th>Punti fatti</th><th>" + made + "</th></tr>" +
       [["Ace", S0.ace], ["Attacco", S0.attacco], ["Muro", S0.muro], ["Errori avversari", S0.erroriAvversari]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") +
       "</table><table><tr><th>Punti persi</th><th>" + lost + "</th></tr>" +
-      [["Nostri errori", S0.nostriErrori], ["Murati", S0.murati], ["Punti loro", S0.puntiLoro]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") + "</table>" + stGeneric() + "</div>";
+      [["Nostri errori", S0.nostriErrori], ["Murati", S0.murati], ["Punti avversari", S0.puntiLoro]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") + "</table>" + stGeneric() + "</div>";
   }
   h += "<h3>Voti per fondamentale</h3><table>" + hd +
     SL.FUNDS.map(f => gradesRow(SL.LABEL[f], m.team[f], f, SL.TIPI[f])).join("") +
@@ -4285,7 +4294,7 @@ function posRender() {
   $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
   $("vposrm").hidden = POS.edit === null;
   $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, labOut: true });
-  const used = new Set(POS.pts.map(p => p.n)), lu = posLineup(found);
+  const used = new Set(POS.pts.filter(p => p.s === "n").map(p => p.n)), lu = posLineup(found);
   $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
     : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
   posOppRow();
@@ -4319,7 +4328,7 @@ function posDraw(g, H) {                                   // pallini sul video,
     if (p.n !== null && p.n !== undefined) { g.fillStyle = "#000"; g.fillText(String(p.n), S[0], S[1] + 1); }
   });
 }
-// avversarie: riga «Loro · P<rotazione>» con i numeri della formazione (ruolo dalla formazione) e, per correggere o senza
+// avversarie: riga «Avversarie · P<rotazione>» con i numeri della formazione (ruolo dalla formazione) e, per correggere o senza
 // formazione, numero e ruolo scritti a mano sul pallino rosso scelto
 const ROLE_NAME = { P: "palleggiatrice", O: "opposto", B: "banda", C: "centrale", L: "libero" };
 function oppRole(snap, p) {
@@ -4333,7 +4342,7 @@ function posOppRow() {
   box.hidden = !has; if (!has) { box.innerHTML = ""; return; }
   const sp = POS.sel !== null && POS.pts[POS.sel] && POS.pts[POS.sel].s === "a" ? POS.pts[POS.sel] : null;
   const used = new Set(POS.pts.filter(p => p.s === "a").map(p => p.n));
-  box.innerHTML = '<span class="mut">Loro' + (a ? " · P" + a.rot : "") + "</span>" +
+  box.innerHTML = '<span class="mut">Avversarie' + (a ? " · P" + a.rot : "") + "</span>" +
     (a ? a.court.map(c => '<button class="sm' + (used.has(c.n) ? " on" : "") + '" data-on="' + c.n + '" title="' + ROLE_NAME[c.r] + '">' + c.n + " " + c.r + "</button>").join("") : "") +
     '<input type="number" min="0" max="99" style="width:4em" title="Numero della giocatrice avversaria scelta, poi Invio"' + (sp && sp.n !== null && sp.n !== undefined ? ' value="' + sp.n + '"' : "") + ">" +
     '<select title="Ruolo scritto a mano (vuoto: dalla formazione avversaria)" style="flex:0 0 auto"><option value="">ruolo</option>' +
@@ -4354,7 +4363,7 @@ $("vposopp").onchange = e => { if (e.target.tagName === "SELECT") posSetOpp(unde
 $("vposoppb").onclick = () => oppShow(POS && POS.touch ? POS.touch.set : undefined);
 function posSetNum(n) {
   if (!POS || POS.sel === null || POS.pts[POS.sel].s !== "n") return;
-  POS.pts.forEach((p, k) => { if (k !== POS.sel && p.n === n) p.n = null; });
+  POS.pts.forEach((p, k) => { if (k !== POS.sel && p.s === "n" && p.n === n) p.n = null; });   // le avversarie hanno numeri propri
   POS.pts[POS.sel].n = n;
   const nx = POS.pts.findIndex(p => p.s === "n" && (p.n === null || p.n === undefined));
   POS.sel = nx >= 0 ? nx : null;
@@ -4416,11 +4425,11 @@ async function posFrame(t) {                               // fotogramma all'ist
 }
 function posInfo(x) {
   const f = x.found;
-  if (!f) return fmt(x.snap.t) + (x.snap.touch ? " · tocco non trovato" : "") + (x.snap.orot ? " · loro P" + x.snap.orot : "");
+  if (!f) return fmt(x.snap.t) + (x.snap.touch ? " · tocco non trovato" : "") + (x.snap.orot ? " · avversarie P" + x.snap.orot : "");
   const t = f.t;
   const gk = f.g && genKind(f.p, SCOUT);
   const or = posOppRot(x.snap);
-  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (gk ? " · " + GENL[gk] : t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + (or ? " · loro P" + or : "") + " · " + fmt(x.snap.t);
+  return "Set " + f.p.set + " · " + f.p.loc + "-" + f.p.osp + (gk ? " · " + GENL[gk] : t ? " · " + t.tipo + " " + (t.voto || "") + (t.numero !== null && t.numero !== undefined ? " #" + t.numero : "") : "") + (or ? " · avversarie P" + or : "") + " · " + fmt(x.snap.t);
 }
 // avversarie nel confronto: rotazione (dalla formazione, altrimenti quella salvata), etichetta numero+ruolo, colore per ruolo
 const posOppRot = snap => { const a = snap && snap.touch ? oppAtKey(snap.touch) : null; return a ? a.rot : (snap && snap.orot) || null; };
@@ -4428,7 +4437,7 @@ const posOppLabel = (p, snap) => (p.n !== null && p.n !== undefined ? String(p.n
 const posOppColor = (p, snap) => PosLib.ROLE_COL[oppRole(snap, p)] || PosLib.GREY;
 const posSvgOpts = () => ({ oppLabel: posOppLabel });
 const posOverOpts = col => Object.assign({ color: col, r: 3.4, label: () => "" }, POSV.oppRole ? { oppColor: posOppColor } : {});
-const posRoleLegend = () => (POSV.oppRole ? ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: "loro: " + ROLE_NAME[r] })) : []);
+const posRoleLegend = () => (POSV.oppRole ? ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: "avversarie: " + ROLE_NAME[r] })) : []);
 const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
 let POSL = [];
 let POSSIDE = [], POSTMP = null;                         // POSTMP: solo le posizioni di una clip (clic sul segno con il numero)
@@ -4489,14 +4498,16 @@ $("posbody").onclick = e => {
   if (g && POSV.mode === "over") { POSV.mode = "side"; POSV.at = +g.dataset.i; posvSave(); posShow(); return; }
   const card = e.target.closest(".poscard"); if (!card) return;
   const x = POSL[POSV.at + +card.dataset.j]; if (!x) return;
-  if (e.target.closest('button[data-a="edit"]')) { $("posdlg").close(); posStart(x.i); return; }
+  if (e.target.closest('button[data-a="edit"]')) { $("posdlg").close(); posFltOut(); posStart(x.i); return; }
   if (e.target.closest('button[data-a="del"]')) { if (posDelete(x.i)) posShow(); return; }
   if (e.target.closest(".posfr")) {
-    $("posdlg").close(); if (!cine) setCine(true);
-    seek(x.snap.t - TW.pre); $("cposback").hidden = false; v.play().catch(() => {});
+    $("posdlg").close(); posFltOut(); if (!cine) setCine(true);
+    // solo la finestra del tocco della posizione, anche se non e' nell'elenco del cinema (clip scartata, filtri, punto generico)
+    POSPLAY = { start: Math.max(0, x.snap.t - TW.pre), end: Math.min(DUR || Infinity, x.snap.t + TW.post) };
+    seek(POSPLAY.start); $("cposback").hidden = false; v.play().catch(() => {});
   }
 };
-$("cposback").onclick = () => { v.pause(); $("cposback").hidden = true; posShow(); };
+$("cposback").onclick = () => { v.pause(); POSPLAY = null; $("cposback").hidden = true; posShow(); };
 $("posmode").onclick = e => { const b = e.target.closest("button[data-m]"); if (b) { POSV.mode = b.dataset.m; posvSave(); posShow(); } };
 $("posper").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) { POSV.per = +b.dataset.n; POSV.at = Math.floor(POSV.at / POSV.per) * POSV.per; posvSave(); posShow(); } };
 $("posorot").onchange = () => { POSV.orot = +$("posorot").value; POSV.at = 0; posShow(); };
@@ -4649,7 +4660,7 @@ function oppRender() {
   $("oppbody").innerHTML = '<div class="oppc"><div class="oppnet">rete</div>' + [4, 3, 2, 5, 6, 1].map(z).join("") + "</div>" +
     '<div class="row"><label>Palleggiatrice <select id="oppset"></select></label><label>Libero <input type="number" min="0" max="99" id="opplib" value="' + (f.lib ?? "") + '"></label>' +
     '<label>Libero di riserva <input type="number" min="0" max="99" id="opplib2" value="' + (f.lib2 ?? "") + '"></label>' +
-    '<label' + (ss === null ? "" : " hidden") + ' title="Lo scout non dice chi batte per primo in questo set">Batte per prima <select id="oppserve"><option value="">?</option><option value="noi">noi</option><option value="loro">loro</option></select></label></div>' +
+    '<label' + (ss === null ? "" : " hidden") + ' title="Lo scout non dice chi batte per primo in questo set">Batte per prima <select id="oppserve"><option value="">?</option><option value="noi">noi</option><option value="loro">avversarie</option></select></label></div>' +
     "<h3>Cambi</h3>" + (f.subs.length ? f.subs.map((c, k) => '<div class="oppsub">prima del punto ' + c.loc + "-" + c.osp + " (locali-ospiti): esce #" + c.out + ", entra #" + c.inn +
       ' <button class="sm" data-del="' + k + '" title="Togli il cambio">&times;</button></div>').join("") : '<p class="mut">Nessun cambio.</p>') +
     '<div class="oppsub">prima del punto <input type="number" min="0" id="oppsl" title="Punti dei locali">-<input type="number" min="0" id="oppso" title="Punti degli ospiti">' +
@@ -5198,7 +5209,7 @@ function leCourt() {
     '<rect x="' + sx(47) + '" y="' + sy(g.side0) + '" width="' + (sx(53) - sx(47)) + '" height="' + (sy(g.side1) - sy(g.side0)) + '" class="cblk"/>' +
     L(350, sy(g.side0) - 14, 350, sy(g.side1) + 14, "cnet");
   for (const half of [true, false]) for (let z = 1; z <= 9; z++) { const q = LV.zoneCenter(z, half); s += '<text x="' + sx(q[0]) + '" y="' + (sy(q[1]) + 8) + '" class="czn">' + z + "</text>"; }
-  s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "loro") + "</text>";
+  s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "avversarie") + "</text>";
   // punti: cliccati, oppure quelli salvati se la zona non e' cambiata, oppure il centro della zona scelta nel menu
   const z0 = $("lez0").value, z1 = $("lez1").value, R = $("les").value === "R";
   const p0 = LEC.p0 || (e.p0 && z0 === (e.z0 || "") ? e.p0 : z0 ? LV.zoneCenter(+z0, h0, $("les").value === "S" || R) : null);
@@ -5429,7 +5440,7 @@ function svCourt() {
     L(sx(g.att0), sy(g.side0), sx(g.att0), sy(g.side1), "cln") + L(sx(g.att1), sy(g.side0), sx(g.att1), sy(g.side1), "cln") +
     L(350, sy(g.side0) - 14, 350, sy(g.side1) + 14, "cnet");
   for (const half of [true, false]) for (let z = 1; z <= 9; z++) { const c = LV.zoneCenter(z, half); s += '<text x="' + sx(c[0]) + '" y="' + (sy(c[1]) + 8) + '" class="czn">' + z + "</text>"; }
-  s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "loro") + "</text>";
+  s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "avversarie") + "</text>";
   // traccia dell'ultimo tocco e di quello in composizione
   const trk = (p0, pm, p1, cls) => { const pts = [p0, pm, p1].filter(Boolean); if (!pts.length) return "";
     return (pts.length > 1 ? '<polyline points="' + pts.map(p => sx(p[0]) + "," + sy(p[1])).join(" ") + '" class="trk ' + cls + '"/>' : "") +
@@ -5488,7 +5499,7 @@ function svHead() {
   const won = LR.side === "loc" ? LR.setsWon : [LR.setsWon[1], LR.setsWon[0]];
   let x = '<div class="row"><b style="font-size:18px">' + (s ? "Set " + s.set + " &middot; " + st.score[0] + " &ndash; " + st.score[1] : "Partita") + "</b>" +
     '<span class="mut">' + esc((LIVE.us || "noi").trim()) + " &ndash; " + esc(LIVE.them || "avversari") + " &middot; set " + won[0] + "-" + won[1] + "</span>";
-  if (playing()) x += '<span class="pill">' + (st.serve ? "battiamo noi" : "battono loro") + '</span><span class="mut">rotazione P' + RU.rot(st) +
+  if (playing()) x += '<span class="pill">' + (st.serve ? "battiamo noi" : "battono le avversarie") + '</span><span class="mut">rotazione P' + RU.rot(st) +
     " &middot; time-out " + LR.to.noi + " &ndash; " + LR.to.loro + "</span>";
   x += "</div>";
   if (LR.phase === "setup") x += '<div class="row"><button class="pri" id="svsetb">Imposta il set ' + (LR.sets.length + 1) + "&hellip;</button></div>";
