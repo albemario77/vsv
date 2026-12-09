@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-0915">
+<meta name="vsv-versione" content="20261209-1047">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4957,7 +4957,8 @@ function liveToScout() {
 function evText(e) {
   if (e.k === "t") return "#" + e.n + " " + SKN[e.s] + (e.s === "S" && e.bt ? " (" + BTN[e.bt] + ")" : "") + " " + VL(e.v) +
     (e.z0 || e.z1 ? " " + (e.z0 || "?") + (e.pm ? " muro " : "→") + (e.z1 || "?") : "");
-  if (e.k === "g") return (e.r === "=" ? "errore generico " : "punto generico ") + (e.who === "noi" ? "nostro" : "avversario");
+  if (e.k === "g") return (e.r === "=" ? "errore generico " : "punto generico ") + (e.who === "noi" ? "nostro" : "avversario") +
+    (e.z0 || e.z1 ? " " + (e.z0 || "?") + "→" + (e.z1 || "?") : "");
   if (e.k === "set") return "inizio set";
   if (e.k === "sub") return "cambio: esce #" + e.out + ", entra #" + e.in;
   if (e.k === "to") return "time-out " + (e.who === "noi" ? "nostro" : "avversario");
@@ -5145,7 +5146,10 @@ function openEvDlg(i) {
       '<div id="lecr"><p class="mut" id="lechint"></p><svg id="lecourt" viewBox="0 0 700 400"></svg></div>';
   } else if (e.k === "g") {
     x = '<div class="row"><label>Squadra <select id="lewho">' + optList(who, e.who) + "</select></label>" +
-      '<label>Tipo <select id="ler">' + optList([["=", "errore generico (ER)"], ["#", "punto generico (PT)"]], e.r) + "</select></label></div>";
+      '<label>Tipo <select id="ler">' + optList([["=", "errore generico (ER)"], ["#", "punto generico (PT)"]], e.r) + "</select></label></div>" +
+      '<div class="row" id="legtr"><label>Partenza (avversarie) <select id="lez0">' + optList(ZOPT, e.z0) + "</select></label>" +
+      '<label>Arrivo (da noi) <select id="lez1">' + optList(ZOPT, e.z1) + "</select></label></div>" +
+      '<div id="lecr"><p class="mut" id="lechint"></p><svg id="lecourt" viewBox="0 0 700 400"></svg></div>';
   } else if (e.k === "to") x = '<div class="row"><label>Time-out di <select id="lewho">' + optList(who, e.who) + "</select></label></div>";
   else if (e.k === "note") x = '<div class="row"><label>Nota <input type="text" id="letxt" style="width:30em" value="' + esc(e.txt || "") + '"></label></div>';
   else if (e.k === "sub") x = '<div class="row"><label>Esce <select id="leout">' + rOpt(ros, +e.out) + '</select></label><label>Entra <select id="lein">' + rOpt(ros, +e.in) + "</select></label></div>";
@@ -5154,12 +5158,15 @@ function openEvDlg(i) {
   else if (e.k === "rot") x = '<div class="row"><label>Correzione <select id="led">' + optList([["1", "rotazione avanti"], ["-1", "rotazione indietro"]], e.d) + "</select></label></div>";
   else if (e.k === "set") x = '<p class="mut">Della riga d\'inizio set qui si cambia solo l\'istante. Per la formazione usa i cambi o la correzione della rotazione; per rifarla da capo elimina l\'inizio del set e reimpostalo.</p>';
   $("lebody").innerHTML = x;
-  if (e.k === "t") {
+  LEC = null;
+  if (e.k === "t" || e.k === "g") {
     LEC = { p0: null, p1: null, pm: null, set0: false, set1: false, setm: false, next: 0, down: null };
-    $("les").onchange = () => { Object.assign(LEC, { p0: null, p1: null, pm: null, set0: false, set1: false, setm: false, next: 0 }); leShow(); leCourt(); };
+    if (e.k === "t") {
+      $("les").onchange = () => { Object.assign(LEC, { p0: null, p1: null, pm: null, set0: false, set1: false, setm: false, next: 0 }); leShow(); leCourt(); };
+      $("lepm").onchange = () => { if (!$("lepm").checked) { LEC.pm = null; LEC.setm = true; } leCourt(); };
+    } else $("lewho").onchange = $("ler").onchange = () => leShow();
     $("lez0").onchange = () => { LEC.set0 = false; LEC.p0 = null; leCourt(); };
     $("lez1").onchange = () => { LEC.set1 = false; LEC.p1 = null; leCourt(); };
-    $("lepm").onchange = () => { if (!$("lepm").checked) { LEC.pm = null; LEC.setm = true; } leCourt(); };
     const c = $("lecourt");
     c.onpointerdown = ev => { ev.preventDefault(); LEC.down = lePt(ev); };
     c.onpointerup = ev => {
@@ -5178,10 +5185,10 @@ function openEvDlg(i) {
   if (side) { v.pause(); dl.show(); if (LEC) leCourt(); } else dl.showModal();
 }
 function leClick(p) {
-  if (LEC.next === 1 && "AP".includes($("les").value) && !LEC.pm && Math.abs(p[0] - 50) < 3) {
+  if (LEC.next === 1 && "AP".includes(leSk()) && !LEC.pm && Math.abs(p[0] - 50) < 3) {
     LEC.pm = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; LEC.setm = true; $("lepm").checked = true;   // fascia della rete: muro
   } else {
-    if (LEC.next === 0) { LEC.pm = null; LEC.setm = true; $("lepm").checked = false; }     // traccia nuova: il muro si rimette
+    if (LEC.next === 0) { LEC.pm = null; LEC.setm = true; if ($("lepm")) $("lepm").checked = false; }     // traccia nuova: il muro si rimette
     leSetPt(LEC.next, p); LEC.next = 1 - LEC.next;
   }
 }
@@ -5190,7 +5197,9 @@ $("ledlg").addEventListener("close", () => { if (!$("ledlg").open) $("ledlg").cl
 let LEC = null;
 const lePt = ev => { const r = $("lecourt").getBoundingClientRect(); return [clamp((ev.clientX - r.left) / r.width * 100, 0, 100), clamp((ev.clientY - r.top) / r.height * 100, 0, 100)]; };
 // meta' attesa per la partenza: la nostra, ma in ricezione e' la battuta avversaria (meta' loro)
-const leHalf0 = () => { const l = evLeftAt(leIdx); return $("les").value === "R" ? !l : l; };
+// fondamentale scelto nella finestra; "G" = punto generico avversario (partenza di la', arrivo da noi, come la ricezione)
+const leSk = () => ($("les") ? $("les").value : "G");
+const leHalf0 = () => { const l = evLeftAt(leIdx); return leSk() === "R" || leSk() === "G" ? !l : l; };
 // il punto resta dove si clicca; la zona c'e' solo se il punto e' nella meta' attesa (battuta in rete, palla rimasta
 // nel proprio campo: nessuna zona)
 function leSetPt(k, p) {
@@ -5214,10 +5223,10 @@ function leCourt() {
   for (const half of [true, false]) for (let z = 1; z <= 9; z++) { const q = LV.zoneCenter(z, half); s += '<text x="' + sx(q[0]) + '" y="' + (sy(q[1]) + 8) + '" class="czn">' + z + "</text>"; }
   s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "avversarie") + "</text>";
   // punti: cliccati, oppure quelli salvati se la zona non e' cambiata, oppure il centro della zona scelta nel menu
-  const z0 = $("lez0").value, z1 = $("lez1").value, R = $("les").value === "R";
-  const p0 = LEC.p0 || (e.p0 && z0 === (e.z0 || "") ? e.p0 : z0 ? LV.zoneCenter(+z0, h0, $("les").value === "S" || R) : null);
+  const z0 = $("lez0").value, z1 = $("lez1").value, R = leSk() === "R";
+  const p0 = LEC.p0 || (e.p0 && z0 === (e.z0 || "") ? e.p0 : z0 ? LV.zoneCenter(+z0, h0, leSk() === "S" || R) : null);
   const p1 = LEC.p1 || (e.p1 && z1 === (e.z1 || "") ? e.p1 : z1 ? LV.zoneCenter(+z1, !h0) : null);
-  const pm = "AP".includes($("les").value) && $("lepm").checked ? LEC.pm || (!LEC.setm && e.pm) || null : null;
+  const pm = "AP".includes(leSk()) && $("lepm") && $("lepm").checked ? LEC.pm || (!LEC.setm && e.pm) || null : null;
   const tp = [p0, pm, p1].filter(Boolean);
   if (tp.length > 1) s += '<polyline points="' + tp.map(q => sx(q[0]) + "," + sy(q[1])).join(" ") + '" class="trk"/>';
   if (pm) s += '<circle cx="' + sx(pm[0]) + '" cy="' + sy(pm[1]) + '" r="8" class="tpm"/>';
@@ -5225,12 +5234,13 @@ function leCourt() {
   if (p1) s += '<circle cx="' + sx(p1[0]) + '" cy="' + sy(p1[1]) + '" r="9" class="tp1"/>';
   c.innerHTML = s;
   LEC.shown = [[p0, "p0"], [pm, "pm"], [p1, "p1"]];
-  const ap = "AP".includes($("les").value);
+  const ap = "AP".includes(leSk());
   $("lechint").textContent = ($("ledlg").classList.contains("side") ? "Clic sul campo o sul video (a terra: piedi o punto di caduta; Maiusc+clic sul video = muro): " : "Clic sul campo: ") + (LEC.next ? (ap && !LEC.pm ? "ora il MURO (clic sulla fascia della rete, punto giallo) oppure l'ARRIVO (punto rosso)" : "ora l'ARRIVO (punto rosso)") : "la PARTENZA (punto verde)") +
     ". Il punto resta dove clicchi; sulla rete o nel proprio campo la zona resta vuota" + (ap ? ", tranne dopo il muro" : "") + ".";
 }
 function leShow() {
-  const s = $("les").value;
+  const s = leSk();
+  if (s === "G") { $("legtr").hidden = $("lecr").hidden = !($("lewho").value === "loro" && $("ler").value === "#"); return; }
   $("lebtr").hidden = !(s === "S" || s === "R");
   $("letrr").hidden = !(TRACK(s) || s === "R");
   $("lepmr").hidden = !(s === "A" || s === "P");
@@ -5274,7 +5284,16 @@ $("leok").onclick = () => {
         else delete e.pm;
       }
     }
-  } else if (e.k === "g") { e.who = $("lewho").value; e.r = $("ler").value; }
+  } else if (e.k === "g") {
+    e.who = $("lewho").value; e.r = $("ler").value; delete e.pm;
+    if (e.who === "loro" && e.r === "#") {                     // punto avversario: zone da-a (partenza di la', arrivo da noi)
+      const left = evLeftAt(leIdx), z0 = $("lez0").value, z1 = $("lez1").value;
+      if (z0 !== (e0.z0 || "")) { if (z0) { e.z0 = z0; e.p0 = LV.zoneCenter(z0, !left); } else { delete e.z0; delete e.p0; } }
+      if (z1 !== (e0.z1 || "")) { if (z1) { e.z1 = z1; e.p1 = LV.zoneCenter(z1, left); } else { delete e.z1; delete e.p1; } }
+      if (LEC && LEC.set0) { e.p0 = LEC.p0; if (LEC.z0) e.z0 = LEC.z0; else delete e.z0; }
+      if (LEC && LEC.set1) { e.p1 = LEC.p1; if (LEC.z1) e.z1 = LEC.z1; else delete e.z1; }
+    } else { delete e.z0; delete e.z1; delete e.p0; delete e.p1; }
+  }
   else if (e.k === "to") e.who = $("lewho").value;
   else if (e.k === "note") { const s = $("letxt").value.trim(); if (!s) { $("leerr").textContent = "La nota e' vuota."; return; } e.txt = s; }
   else if (e.k === "sub") { e.out = +$("leout").value; e.in = +$("lein").value; if (e.out === e.in) { $("leerr").textContent = "Chi esce e chi entra sono la stessa giocatrice."; return; } }
@@ -5296,7 +5315,27 @@ function afterPoint(e) {
   }
   if ($("svjump").checked) { const nx = kept().find(r => r.start > e.t + 0.5); if (nx) seek(nx.start); }
 }
+// punto generico avversario appena inserito (F4): la traccia da-a si puo' aggiungere sul campo (partenza nella meta'
+// avversaria, arrivo nella nostra); un tocco, un altro evento o Esc la lasciano senza
+let GTR = null;
+const gtrEv = () => (GTR && LIVE && LIVE.ev.includes(GTR) && GTR.k === "g" && GTR.who === "loro" && GTR.r === "#" ? GTR : null);
+function gtrSet(k, p) {
+  const e = gtrEv(); if (!e) return;
+  const left = evLeftAt(LIVE.ev.indexOf(e)), want = k === 0 ? !left : left;
+  p = p.map(Math.round);
+  e["p" + k] = p;
+  if (Math.abs(p[0] - 50) >= 3 && (p[0] < 50) === want) e["z" + k] = String(LV.zoneAt(...p)); else delete e["z" + k];
+}
+function gtrPoint(d, p) {
+  const e = gtrEv(); if (!e) return;
+  if (p && Math.hypot(p[0] - d[0], (p[1] - d[1]) * 4 / 7) > 4) { gtrSet(0, d); gtrSet(1, p); }   // trascinamento = partenza e arrivo
+  else if (!e.p0 || e.p1) { delete e.p1; delete e.z1; gtrSet(0, d); }
+  else gtrSet(1, d);
+  if (e.p1) GTR = null;
+  liveChanged();
+}
 function startTouch(n) {
+  GTR = null;
   if (!playing()) { if (LR && LR.phase === "setup") openSetDlg(); return; }
   C = { t: v.currentTime, n: String(n), step: "skill" };
   if (n === serverNo()) { C.s = "S"; C.step = "track"; C.bt = LR.bt[n] || "H"; }
@@ -5356,8 +5395,13 @@ function fkey(n) {
   if (n === 8) { openSubDlg(); return; }
   if (!playing()) { if (LR && LR.phase === "setup") openSetDlg(); return; }
   const t = Math.round(v.currentTime * 100) / 100;
-  C = null;
-  if (n <= 4) { addEv({ k: "g", t, who: n <= 2 ? "noi" : "loro", r: n % 2 ? "=" : "#" }); return; }
+  C = null; GTR = null;
+  if (n <= 4) {
+    const g = { k: "g", t, who: n <= 2 ? "noi" : "loro", r: n % 2 ? "=" : "#" };
+    addEv(g);
+    if (n === 4) { GTR = g; svRender(); }                     // punto avversario: traccia da-a facoltativa sul campo
+    return;
+  }
   if (n === 5 || n === 6) {
     const who = n === 5 ? "noi" : "loro";
     if (LR.to[who] >= 2 && !confirm("Time-out " + (who === "noi" ? "nostri" : "avversari") + " gia' due in questo set. Inserire comunque?")) return;
@@ -5389,7 +5433,7 @@ function svKey(e) {
   }
   if (/^F[1-9]$/.test(k)) { e.preventDefault(); fkey(+k.slice(1)); return true; }
   if (/^F\d+$/.test(k)) { e.preventDefault(); return true; }
-  if (k === "Escape") { if (C) C = null; else if (SEL !== null) SEL = null; else if (INS !== null) { insEnd(); return true; } svRender(); return true; }
+  if (k === "Escape") { if (C) C = null; else if (gtrEv()) GTR = null; else if (SEL !== null) SEL = null; else if (INS !== null) { insEnd(); return true; } svRender(); return true; }
   if (k === "Delete") { if (!C && SEL !== null) delEv(SEL); return true; }
   if (k === "Backspace") { e.preventDefault(); if (C) stepBack(); else undo(); return true; }
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -5404,7 +5448,7 @@ function svKey(e) {
 }
 function svDigit(d) {
   if (!LIVE) return;
-  if (!C) { if (!playing()) { if (LR && LR.phase === "setup") openSetDlg(); return; } C = { t: v.currentTime, n: String(d), step: "num" }; svRender(); return; }
+  if (!C) { GTR = null; if (!playing()) { if (LR && LR.phase === "setup") openSetDlg(); return; } C = { t: v.currentTime, n: String(d), step: "num" }; svRender(); return; }
   if (C.step === "num" || (C.step === "skill" && !C.s)) {
     const cand = C.n + d, on = RU.court(rallyState()), srv = serverNo();
     // per chi batte la lettera si puo' saltare: dopo il suo numero una cifra che non forma un numero in campo e' la zona
@@ -5448,12 +5492,13 @@ function svCourt() {
   const trk = (p0, pm, p1, cls) => { const pts = [p0, pm, p1].filter(Boolean); if (!pts.length) return "";
     return (pts.length > 1 ? '<polyline points="' + pts.map(p => sx(p[0]) + "," + sy(p[1])).join(" ") + '" class="trk ' + cls + '"/>' : "") +
       pts.map(p => '<circle cx="' + sx(p[0]) + '" cy="' + sy(p[1]) + '" r="' + (cls ? 3 : 5) + '" class="tpt"/>').join(""); };
-  const last = SEL !== null && LIVE.ev[SEL] && LIVE.ev[SEL].k === "t" ? LIVE.ev[SEL] : LIVE && [...evView()].reverse().find(e => e.k === "t" || e.k === "set");
-  if (last && last.k === "t" && !C) {
+  const gTrk = e => e && e.k === "g" && !!(e.p0 || e.p1 || e.z0 || e.z1);   // punto avversario con la traccia da-a
+  const last = SEL !== null && LIVE.ev[SEL] && (LIVE.ev[SEL].k === "t" || gTrk(LIVE.ev[SEL])) ? LIVE.ev[SEL] : LIVE && [...evView()].reverse().find(e => e.k === "t" || e.k === "set" || gTrk(e));
+  if (last && (last.k === "t" || last.k === "g") && !C) {
     // senza punti cliccati (scout convertito da VS, zone corrette nella finestra): centro delle zone.
-    // In ricezione la partenza e' la battuta avversaria (meta' loro), l'arrivo e' da noi.
-    const i = LIVE.ev.indexOf(last), lf = i >= 0 ? evLeftAt(i) : left, r = last.s === "R";
-    const p0 = last.p0 || (last.z0 ? LV.zoneCenter(+last.z0, r ? !lf : lf, last.s === "S" || r) : null);
+    // In ricezione e nel punto avversario la partenza e' nella meta' avversaria, l'arrivo e' da noi.
+    const i = LIVE.ev.indexOf(last), lf = i >= 0 ? evLeftAt(i) : left, r = last.s === "R" || last.k === "g";
+    const p0 = last.p0 || (last.z0 ? LV.zoneCenter(+last.z0, r ? !lf : lf, last.s === "S" || last.s === "R") : null);
     const p1 = last.p1 || (last.z1 ? LV.zoneCenter(+last.z1, r ? lf : !lf) : null);
     if (p0 || p1) s += trk(p0, last.pm, p1, "old");
   }
@@ -5486,11 +5531,12 @@ function trackPoint(p) {
 $("svcourt").onpointerdown = ev => {
   const pl = ev.target.closest && ev.target.closest(".pl");
   if (pl) { ev.preventDefault(); startTouch(+pl.dataset.n); return; }
-  if (C && C.n && C.step !== "vote") svDown = svPt(ev);
+  if (C && C.n && C.step !== "vote" || !C && gtrEv()) svDown = svPt(ev);
 };
 $("svcourt").onpointerup = ev => {
   if (!svDown) return;
   const p = svPt(ev), d = svDown; svDown = null;
+  if (!C) { gtrPoint(d, p); return; }
   if (!C.p0 && Math.hypot(p[0] - d[0], (p[1] - d[1]) * 4 / 7) > 4) { trackPoint(d); trackPoint(p); } else trackPoint(p);   // trascinamento = partenza e arrivo
 };
 
@@ -5524,6 +5570,8 @@ function svHead() {
 }
 function svComp() {
   const el = $("svcomp");
+  const ge = !C && gtrEv();
+  if (ge) { el.innerHTML = "Punto avversario" + (ge.p0 ? " da " + (ge.z0 || "?") + "&rarr;&hellip;" : "") + '<div class="h">traccia facoltativa sul campo: ' + (ge.p0 ? "ora l'ARRIVO nella nostra meta'" : "PARTENZA nella meta' avversaria e ARRIVO nella nostra (due clic o trascina)") + " &middot; Esc la lascia senza, un numero comincia il tocco seguente</div>"; return; }
   if (!C) { el.innerHTML = '<span class="h">' + (playing() ? "Clic su una giocatrice o numero di maglia; ER/PT e gli altri eventi con i pulsanti o F1-F9." : "") + "</span>"; return; }
   const zz = (C.z0 || (C.p0 && LV.zoneAt(...C.p0)) || "") + (C.blk || C.pm ? " M " : C.z0 || C.p0 ? "→" : "") + (C.z1 || (C.p1 && LV.zoneAt(...C.p1)) || "");
   const txt = [fmt(C.t), C.n ? "#" + C.n + " " + esc(pname(+C.n)) : "", C.s ? SKN[C.s] + (C.s === "S" ? " (" + BTN[C.bt || "H"] + ")" : "") : "", zz, "…"].filter(Boolean).join("  ");
