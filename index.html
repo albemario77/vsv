@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-1047">
+<meta name="vsv-versione" content="20261209-1055">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -1172,6 +1172,7 @@ const ScoutLib = (function () {
       if (typeof q.t === "number") points[i].t = q.t;               // punto, etichette dell'evento generico
       if (typeof q.ei === "number") points[i].ei = q.ei;
       if (q.tags) points[i].tags = q.tags.slice();
+      if (q.gz) points[i].gz = q.gz.slice();                        // zone da-a del punto generico avversario
     });
     const at = new Map(points.map(p => [p.set + ":" + (p.n - 1), p]));
     for (const t of touchList) {
@@ -1642,6 +1643,7 @@ const ScoutLib = (function () {
           rally.push({ id: id++, tipo: "Errore generico", voto: "", cognome: "", numero: null, posG: "", posP: "P" + Rules.rot(rs), set, loc: score(rs).loc, osp: score(rs).osp, t: e.t, ev: i });
         close(won, [g1, g2], e.t, i);
         if (Array.isArray(e.tags) && e.tags.length) out.plist[out.plist.length - 1].tags = e.tags.slice();   // etichette dell'evento generico
+        if (!ours && e.r === "#" && (e.z0 || e.z1)) out.plist[out.plist.length - 1].gz = [String(e.z0 || ""), String(e.z1 || "")];   // punto avversario: zone da-a
         return;
       }
       if (rally.length) out.issues.push("Set " + set + ": evento in mezzo a uno scambio (n. " + (i + 1) + ").");
@@ -1969,7 +1971,23 @@ const StatsLib = (() => {
     return worst;
   }
 
-  return { VOTES, FUNDS, LABEL, TIPI, fundOf, counts, positivity, efficiency, matchStats, chains, worstRotation, pointSource, empty };
+  // punti generici avversari con le zone da-a (gz, scout fatto nella pagina): da dove partono (meta' avversaria) e dove
+  // cadono (meta' nostra), e le coppie da-a. opts: { set }
+  function oppZones(points, side, opts) {
+    const o = opts || {}, r = { n: 0, from: {}, to: {}, pairs: {} }, inc = (m, k) => { m[k] = (m[k] || 0) + 1; };
+    for (const p of points) {
+      if (!p.gz || !p.winner || p.winner === side) continue;
+      if (o.set != null && String(p.set) !== String(o.set)) continue;
+      const [a, b] = p.gz;
+      r.n++;
+      if (a) inc(r.from, a);
+      if (b) inc(r.to, b);
+      if (a && b) inc(r.pairs, a + "-" + b);
+    }
+    return r;
+  }
+
+  return { oppZones, VOTES, FUNDS, LABEL, TIPI, fundOf, counts, positivity, efficiency, matchStats, chains, worstRotation, pointSource, empty };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = StatsLib;
 
@@ -2456,9 +2474,13 @@ function genPass(p, S) {
   if (!k || typeof p.t !== "number") return false;
   if (FLT.skill.length && !FLT.skill.includes("g:" + k)) return false;
   if (FLT.won.length && !FLT.won.some(w => w === "err" || w === k || (w !== "oerr" && w !== "opt" && p.winner === w))) return false;
-  if (["player", "grade", "pos", "det", "da", "a", "nskill", "ngrade", "ntag"].some(x => FLT[x].length)) return false;
+  if (["player", "grade", "pos", "det", "nskill", "ngrade", "ntag"].some(x => FLT[x].length)) return false;
+  if ((FLT.da.length || FLT.a.length) && !genZonePass(p, k)) return false;
   return tagIn({ tags: p.tags }, FLT.tag) && fin("set", String(p.set)) && fin("rot", p.rot);
 }
+// zone da-a del punto generico avversario (gz): contano solo se tra i fondamentali e' scelto proprio «Punto generico
+// avversario», cosi' le zone delle avversarie non si mescolano con quelle dei nostri tocchi
+const genZonePass = (p, k) => k === "opt" && FLT.skill.includes("g:opt") && !!p.gz && (!FLT.da.length || FLT.da.includes(p.gz[0])) && (!FLT.a.length || FLT.a.includes(p.gz[1]));
 let tchCache = { key: "", list: [] };
 function tchList() {
   if (!tchAvail()) return [];
@@ -2909,7 +2931,8 @@ function passScout(r) {
     // eventi generici scelti tra i fondamentali ("g:" + genKind): valgono per il punto, se non ci sono filtri su giocatrice,
     // voto, posizione, zone, dettagli o etichette (gli eventi generici non li hanno)
     const gk = FLT.skill.filter(v => v.startsWith("g:"));
-    if (gk.length && gk.includes("g:" + genKind(p, SCOUT)) && tagIn({ tags: p.tags }, FLT.tag) && !["player", "grade", "pos", "det", "da", "a", "nskill", "ngrade", "ntag"].some(k => FLT[k].length)) return true;
+    if (gk.length && gk.includes("g:" + genKind(p, SCOUT)) && tagIn({ tags: p.tags }, FLT.tag) && !["player", "grade", "pos", "det", "nskill", "ngrade", "ntag"].some(k => FLT[k].length) &&
+      (!FLT.da.length && !FLT.a.length || genZonePass(p, genKind(p, SCOUT)))) return true;
     return p.touches.some(t => touchPass(t, SCOUT.dv, p));
   }
   return true;
@@ -2940,7 +2963,7 @@ function fillFilters() {
   const byPos = (a, b) => a.localeCompare(b, "it", { numeric: true });
   opts("fpos", "ogni posizione", uniq(tc.map(t => t.posG)).filter(Boolean).sort(byPos).map(x => [x, "Posizione " + x]));
   opts("frot", "ogni rotazione", uniq(tc.map(t => t.posP).concat(pts.map(p => p.rot))).filter(Boolean).sort(byPos).map(x => [x, "Rotazione " + x]));
-  const zones = k => uniq(tc.map(t => t[k])).filter(Boolean).sort();
+  const zones = k => uniq(tc.map(t => t[k]).concat(pts.map(p => p.gz && p.gz[k === "da" ? 0 : 1]))).filter(Boolean).sort();
   opts("fda", "da ogni zona", zones("da").map(x => [x, "Da zona " + x]));
   opts("fa", "a ogni zona", zones("a").map(x => [x, "A zona " + x]));
   const dets = ScoutLib.dvFilterOptions(tc, SCOUT.dv);
@@ -3058,6 +3081,25 @@ function stSets() {
     row("Attacco dopo difesa", m => m.attDif, "attacco", SL.TIPI.attacco, { nskill: ["Difesa"], dir: ["before"] });
   return h + "</table>";
 }
+// punti generici avversari con le zone da-a: campetto visto da dietro la nostra linea di fondo (avversarie in alto,
+// quindi la loro zona 4 alla nostra destra), conteggi per zona di partenza e di arrivo e coppie da-a; clic = quei punti
+function stOppZones() {
+  const o = stOpts(), z = SL.oppZones(SCOUT.points, SCOUT.side, o.set ? { set: o.set } : {});
+  if (!z.n) return "";
+  const all = SCOUT.points.filter(p => (!o.set || String(p.set) === String(o.set)) && genKind(p, SCOUT) === "opt").length;
+  const base = Object.assign(stBase(), { skill: ["g:opt"] }), mx = Math.max(1, ...Object.values(z.from), ...Object.values(z.to));
+  const td = (k, n) => { const c = (k === "da" ? z.from : z.to)[n] || 0;
+    return '<td data-oz="' + k + n + '"' + (c ? stAttr(Object.assign({}, base, { [k]: [String(n)] })) : "") + ' style="width:52px;height:34px;text-align:center;border:1px solid #6b7a90;background:rgba(217,83,79,' +
+      (c ? (0.12 + 0.6 * c / mx).toFixed(2) : 0) + ')"><span class="mut" style="font-size:11px">' + n + "</span><br><b>" + (c || "") + "</b></td>"; };
+  const rows = (k, R) => R.map(r => "<tr>" + r.map(n => td(k, n)).join("") + "</tr>").join("");
+  const prs = Object.entries(z.pairs).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10);
+  return '<h3>Punti avversari: zone (punto generico con la traccia)</h3><p class="mut">' + z.n + " punti su " + all +
+    " con le zone. Il campo e' visto da dietro la nostra linea di fondo: in alto le avversarie (da dove parte il colpo), in basso noi (dove cade).</p>" +
+    '<div id="stoz" class="stwrap"><table style="border-collapse:collapse;width:auto;flex:none"><tr><th colspan="3">da dove (avversarie)</th></tr>' + rows("da", [[1, 6, 5], [9, 8, 7], [2, 3, 4]]) +
+    '<tr><td colspan="3" style="height:4px;padding:0;background:#888"></td></tr>' + rows("a", [[4, 3, 2], [7, 8, 9], [5, 6, 1]]) + '<tr><th colspan="3">dove cade (noi)</th></tr></table>' +
+    (prs.length ? '<table style="width:auto;flex:none"><tr><th>Da &rarr; a</th><th>Punti</th></tr>' + prs.map(([k, c]) => { const [a, b] = k.split("-");
+      return "<tr><td" + stAttr(Object.assign({}, base, { da: [a], a: [b] })) + ">" + a + " &rarr; " + b + "</td><td>" + c + "</td></tr>"; }).join("") + "</table>" : "") + "</div>";
+}
 function stPartita() {
   const m = SL.matchStats(SCOUT.points, SCOUT.side, stOpts());
   const hd = "<tr><th>Fondamentale</th><th>Tot</th>" + SL.VOTES.map(v => "<th>" + v + "</th>").join("") + "<th>Positivit&agrave;</th><th>Efficienza</th></tr>";
@@ -3068,7 +3110,8 @@ function stPartita() {
     h += '<p class="mut">' + sets + "</p><div class=\"stwrap\"><table><tr><th>Punti fatti</th><th>" + made + "</th></tr>" +
       [["Ace", S0.ace], ["Attacco", S0.attacco], ["Muro", S0.muro], ["Errori avversari", S0.erroriAvversari]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") +
       "</table><table><tr><th>Punti persi</th><th>" + lost + "</th></tr>" +
-      [["Nostri errori", S0.nostriErrori], ["Murati", S0.murati], ["Punti avversari", S0.puntiLoro]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") + "</table>" + stGeneric() + "</div>";
+      [["Nostri errori", S0.nostriErrori], ["Murati", S0.murati], ["Punti avversari", S0.puntiLoro]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") + "</table>" + stGeneric() + "</div>" +
+      stOppZones();
   }
   h += "<h3>Voti per fondamentale</h3><table>" + hd +
     SL.FUNDS.map(f => gradesRow(SL.LABEL[f], m.team[f], f, SL.TIPI[f])).join("") +
@@ -3303,7 +3346,7 @@ function showTouches(r, anchor) {
   const dvw = p.touches.some(t => t.cod);                    // tocchi letti da un .dvw: c'e' il codice completo
   if (dvw && !SCOUT.dvFixed) SCOUT.dvFixed = ScoutLib.dvFixed(SCOUT.touchList, SCOUT.dv);   // dettagli uguali per tutti: non si mostrano
   const fixed = SCOUT.dvFixed;
-  const zn = p.touches.some(t => t.da || t.a);              // zone di partenza e arrivo: solo con lo scout .dvw
+  const zn = p.touches.some(t => t.da || t.a) || !!p.gz;   // zone di partenza e arrivo (anche del punto generico avversario)
   const tg = p.touches.some(t => t.tags && t.tags.length) || !!(p.tags && p.tags.length);   // etichette: solo scout fatto nella pagina
   const gk = genKind(p, SCOUT);
   const rows = p.touches.map((t, i) => "<tr><td>" + (i + 1) + "</td><td>" + esc(t.tipo) + "</td><td" + (ScoutLib.dvEval(t) ? ' title="' + esc(ScoutLib.dvEval(t)) + '"' : "") + ">" + esc(t.voto) + "</td><td>" + esc(t.cognome) +
@@ -3311,7 +3354,7 @@ function showTouches(r, anchor) {
     (zn ? "<td>" + (t.da || t.a ? esc(t.da || "?") + " &rarr; " + esc(t.a || "?") : "") + "</td>" : "") +
     (dvw ? "<td>" + esc(ScoutLib.dvShown(t, SCOUT.dv, fixed).map(d => d.l).join(", ")) + "</td>" : "") + (tg ? "<td>" + esc((t.tags || []).join(", ")) + "</td>" : "") + "</tr>").join("") +
     (gk && !(gk === "nerr" && p.touches.some(t => t.tipo === "Errore generico")) ? '<tr class="gen"><td>' + (p.touches.length + 1) + "</td><td><b>" + GENL[gk] + "</b></td><td></td><td></td><td></td><td>" + esc(p.rot || "") + "</td>" +
-      (zn ? "<td></td>" : "") + (dvw ? "<td></td>" : "") + (tg ? "<td>" + esc((p.tags || []).join(", ")) + "</td>" : "") + "</tr>" : "");   // evento generico che chiude il punto
+      (zn ? "<td>" + (p.gz ? esc((p.gz[0] || "?") + "→" + (p.gz[1] || "?")) : "") + "</td>" : "") + (dvw ? "<td></td>" : "") + (tg ? "<td>" + esc((p.tags || []).join(", ")) + "</td>" : "") + "</tr>" : "");   // evento generico che chiude il punto
   const gen = p.gen ? (p.gen[1] === "=" ? "errore generico " : "punto generico ") + (p.gen[0] === "loc" ? "dei locali" : "degli ospiti") : "";
   const lu = p.lineup ? '<p class="mut">In campo' + (p.rot ? " (palleggiatore in " + esc(p.rot) + ")" : "") + ": " +
     p.lineup.map((n, i) => "P" + (i + 1) + " " + (n === null ? "?" : "#" + n)).join(" &middot; ") + "</p>" : "";
