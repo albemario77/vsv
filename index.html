@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-1108">
+<meta name="vsv-versione" content="20261209-1143">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -584,7 +584,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <span class="mseg" id="posmode"><button data-m="side">Affiancate</button><button data-m="over">Sovrapposte</button></span>
     <span class="mseg" id="posper" title="Esempi per schermata"><button data-n="2">2</button><button data-n="3">3</button></span>
     <button class="sm" id="posprev" title="Indietro (freccia sinistra)">&#9664;</button><button class="sm" id="posnext" title="Avanti (freccia destra)">&#9654;</button>
-    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">avversarie: ogni rotazione</option><option value="1">avversarie P1</option><option value="2">avversarie P2</option><option value="3">avversarie P3</option><option value="4">avversarie P4</option><option value="5">avversarie P5</option><option value="6">avversarie P6</option></select><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
+    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">avversarie: ogni rotazione</option><option value="1">avversarie P1</option><option value="2">avversarie P2</option><option value="3">avversarie P3</option><option value="4">avversarie P4</option><option value="5">avversarie P5</option><option value="6">avversarie P6</option></select><label class="mut" title="Sul campetto la traiettoria della palla del tocco (partenza verde, muro giallo, arrivo rosso), se lo scout della pagina ce l'ha"><input type="checkbox" id="postrk"> traiettoria</label><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
   <p class="mut" id="posflt"></p>
   <div id="poswrap"><div id="possel"></div><div id="posbody"></div></div>
 </dialog>
@@ -2113,7 +2113,7 @@ const PosLib = (() => {
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   // campo 18x9 in viewBox 0 0 200 110 (margine 10, 10 px al metro). opts: label(n) testo del pallino nostro,
   // labOut: etichetta delle avversarie accanto al pallino (campo piccolo del pannello); color(snap, i) colore per esempio (vista sovrapposta), oppLabel(p, snap) / oppColor(p, snap) testo e colore dei pallini
-  // avversari, sel {i, k} pallino selezionato, r raggio
+  // avversari, sel {i, k} pallino selezionato, r raggio; snap.trk traiettoria della palla (noTrk: non disegnarla)
   function courtSvg(snaps, opts) {
     // y disegnato dal basso: chi guarda la rete (verso destra) ha la zona 4 alla sua sinistra, cioe' in alto (y=9 nella
     // meta' del fondo 1, come per le zone dei clic sul video)
@@ -2123,6 +2123,16 @@ const PosLib = (() => {
       '<line x1="70" y1="10" x2="70" y2="100" stroke="#e8e8e8" stroke-width=".6" stroke-dasharray="2 2"/>' +
       '<line x1="130" y1="10" x2="130" y2="100" stroke="#e8e8e8" stroke-width=".6" stroke-dasharray="2 2"/>' +
       '<line x1="100" y1="6" x2="100" y2="104" stroke="#fff" stroke-width="1.6"/>';
+    // traiettoria della palla del tocco, sotto i pallini: snap.trk = [partenza, muro | null, arrivo] in metri come i pallini
+    if (!o.noTrk) (snaps || []).forEach(snap => {
+      const T = (snap.trk || []).map(q => (q ? (snap.us === 2 ? [18 - q[0], 9 - q[1]] : q) : null)), q = T.filter(Boolean);
+      if (q.length < 2) return;
+      const w = snaps.length > 1 ? 0.7 : 1.1, P = q => X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1);
+      s += '<polyline class="ptrk" points="' + q.map(P).join(" ") + '" fill="none" stroke="#fff" stroke-width="' + w + '" stroke-dasharray="3 1.5" opacity=".85"/>';
+      [[T[0], "ptrk0", "#34c759"], [T[1], "ptrkm", "#ffcc00"], [T[2], "ptrk1", "#ff3b30"]].forEach(([c, k, f]) => {
+        if (c) s += '<circle class="' + k + '" cx="' + X(c[0]).toFixed(1) + '" cy="' + Y(c[1]).toFixed(1) + '" r="' + (w * 1.8).toFixed(1) + '" fill="' + f + '" stroke="#000" stroke-width=".4"/>';
+      });
+    });
     (snaps || []).forEach((snap, i) => norm(snap).forEach((p, k) => {
       const col = p.s === "a" && o.oppColor ? o.oppColor(p, snap, i) : o.color ? o.color(snap, i) : p.s === "n" ? "#f0c419" : "#e5534b", on = o.sel && o.sel.i === i && o.sel.k === k;
       const rr = p.s === "n" ? r : r * 0.8, lab = p.s === "n" ? (p.n !== null && p.n !== undefined ? (o.label ? o.label(p.n) : String(p.n)) : "")
@@ -4339,7 +4349,7 @@ function posRender() {
   const us = POS.us = posUs(POS.pts, POS.t), found = posFound(POS.touch);
   $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
   $("vposrm").hidden = POS.edit === null;
-  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, labOut: true });
+  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch, trk: POSV.noTrk ? null : posTrk(found) }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, labOut: true });
   const used = new Set(POS.pts.filter(p => p.s === "n").map(p => p.n)), lu = posLineup(found);
   $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
     : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
@@ -4435,7 +4445,7 @@ $("vposlu").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && e.t
 // ---- confronto delle posizioni salvate: affiancate (2-3 per schermata) o sovrapposte su un campo, con i filtri di oggi
 const POSV = { mode: "side", per: 2, at: 0 };
 try { Object.assign(POSV, JSON.parse(localStorage.getItem("volleycut:posv") || "{}"), { at: 0 }); } catch (e) { /* valori di partenza */ }
-const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel, oppRole: !!POSV.oppRole })); } catch (e) { /* niente */ } };
+const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel, oppRole: !!POSV.oppRole, noTrk: !!POSV.noTrk })); } catch (e) { /* niente */ } };
 // posizioni scelte da confrontare (per istante): se ce n'e' almeno una, il confronto mostra solo quelle
 const POSSEL = new Set();
 const posKey = s => String(Math.round(s.t * 1000));
@@ -4481,6 +4491,16 @@ function posInfo(x) {
 const posOppRot = snap => { const a = snap && snap.touch ? oppAtKey(snap.touch) : null; return a ? a.rot : (snap && snap.orot) || null; };
 const posOppLabel = (p, snap) => (p.n !== null && p.n !== undefined ? String(p.n) : "") + oppRole(snap, p);
 const posOppColor = (p, snap) => PosLib.ROLE_COL[oppRole(snap, p)] || PosLib.GREY;
+// traiettoria della palla del tocco legato (scout fatto nella pagina: partenza, muro, arrivo del tocco o del punto generico
+// avversario), in metri come i pallini, dal campo segnato sul video
+function posTrk(found) {
+  const M = vcMap(); if (!M || !found || !LIVE) return null;
+  const i = found.g ? found.p.ei : found.t ? found.t.ev : null, e = typeof i === "number" ? LIVE.ev[i] : null;
+  if (!e || !(e.k === "t" || e.k === "g") || !e.p0 || !e.p1) return null;
+  const m = q => (q ? M.fromD(q[0], q[1]).map(x => Math.round(x * 100) / 100) : null);
+  return [m(e.p0), m(e.pm), m(e.p1)];
+}
+const posSnap = x => (POSV.noTrk ? x.snap : Object.assign({}, x.snap, { trk: posTrk(x.found) }));
 const posSvgOpts = () => ({ oppLabel: posOppLabel });
 const posOverOpts = col => Object.assign({ color: col, r: 3.4, label: () => "" }, POSV.oppRole ? { oppColor: posOppColor } : {});
 const posRoleLegend = () => (POSV.oppRole ? ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: "avversarie: " + ROLE_NAME[r] })) : []);
@@ -4497,7 +4517,7 @@ function posShow() {
   const orot = +POSV.orot || 0, rotOk = x => !orot || posOppRot(x.snap) === orot;
   const inFilt = new Set(filt.map(x => x.i)), fltOk = x => inFilt.has(x.i);           // i filtri dello scout valgono anche per le spuntate
   POSL = tmp && tmp.length ? tmp : chosen.length ? chosen.filter(x => rotOk(x) && fltOk(x)) : filt.filter(rotOk);
-  $("posorot").value = String(orot); $("posrole").checked = !!POSV.oppRole; $("posrolel").hidden = POSV.mode !== "over";
+  $("posorot").value = String(orot); $("posrole").checked = !!POSV.oppRole; $("postrk").checked = !POSV.noTrk; $("posrolel").hidden = POSV.mode !== "over";
   const seen = new Set(filt.map(x => x.i));
   POSSIDE = filt.concat(chosen.filter(x => !seen.has(x.i))).sort((a, b) => a.snap.t - b.snap.t);
   $("possel").hidden = !!POSV.hideSel;
@@ -4522,7 +4542,7 @@ function posShow() {
     const col = snap => cm.get(LV.tagKey((snap.tags || [])[0] || "")) || PosLib.GREY;
     const cnt = new Map(); POSL.forEach(x => { const k = LV.tagKey((x.snap.tags || [])[0] || ""); cnt.set(k, (cnt.get(k) || 0) + 1); });
     const name = new Map(); POSL.forEach(x => { const t = (x.snap.tags || [])[0]; if (t) name.set(LV.tagKey(t), t); });
-    $("posbody").innerHTML = '<div class="posover">' + PosLib.courtSvg(POSL.map(x => x.snap), posOverOpts(col)) +
+    $("posbody").innerHTML = '<div class="posover">' + PosLib.courtSvg(POSL.map(posSnap), posOverOpts(col)) +
       '<div class="poslegend">' + [...cnt].map(([k, c]) => '<span><span class="dot" style="background:' + (cm.get(k) || PosLib.GREY) + '"></span>' + esc(k ? name.get(k) : "senza etichetta") + " (" + c + ")</span>").join("") +
       posRoleLegend().map(i => '<span><span class="dot" style="background:' + i.color + '"></span>' + esc(i.text) + "</span>").join("") + "</div></div>";
     return;
@@ -4530,7 +4550,7 @@ function posShow() {
   const page = POSL.slice(POSV.at, POSV.at + POSV.per);
   $("poscount").textContent = (POSV.at + 1) + "-" + (POSV.at + page.length) + " di " + n;
   $("posbody").innerHTML = page.map((x, j) => '<div class="poscard" data-j="' + j + '"><div class="posfr" title="Rivedi la clip"><span class="posnofr">' + fmt(x.snap.t) + "</span></div>" +
-    PosLib.courtSvg([x.snap], posSvgOpts()) + '<div class="posinfo">' + esc(posInfo(x)) + "</div>" + posTchRow(x) + "<div>" + posTags(x.snap.tags) +
+    PosLib.courtSvg([posSnap(x)], posSvgOpts()) + '<div class="posinfo">' + esc(posInfo(x)) + "</div>" + posTchRow(x) + "<div>" + posTags(x.snap.tags) +
     ' <button class="sm" data-a="edit" title="Correggi le posizioni di questo esempio">Correggi</button> <button class="sm" data-a="del" title="Elimina questo esempio">Elimina</button></div></div>').join("");
   const key = POSV.at + "|" + POSV.per + "|" + n; $("posbody").dataset.k = key;
   (async () => { for (const [j, x] of page.entries()) {
@@ -4561,6 +4581,7 @@ $("posmode").onclick = e => { const b = e.target.closest("button[data-m]"); if (
 $("posper").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) { POSV.per = +b.dataset.n; POSV.at = Math.floor(POSV.at / POSV.per) * POSV.per; posvSave(); posShow(); } };
 $("posorot").onchange = () => { POSV.orot = +$("posorot").value; POSV.at = 0; posShow(); };
 $("posrole").onchange = () => { POSV.oppRole = $("posrole").checked; posvSave(); posShow(); };
+$("postrk").onchange = () => { POSV.noTrk = !$("postrk").checked; posvSave(); posShow(); };
 $("posprev").onclick = () => posPage(-1);
 $("posnext").onclick = () => posPage(1);
 $("posclose").onclick = () => { POSTMP = null; $("posdlg").close(); posFltOut(); };
@@ -4598,14 +4619,14 @@ async function posPdfDoc(names) {
   const m = posMatchName(), list = POSL, pages = [];
   if (POSV.mode === "over") {
     const L = posLegend(list);
-    pages.push('<div class="ov">' + PosLib.courtSvg(list.map(x => x.snap), posOverOpts(L.col)) + "</div><p>" +
+    pages.push('<div class="ov">' + PosLib.courtSvg(list.map(posSnap), posOverOpts(L.col)) + "</div><p>" +
       L.items.map(i => '<span class="dot" style="background:' + i.color + '"></span>' + esc(i.text)).join(" &nbsp; ") + "</p>");
   } else {
     for (let a = 0; a < list.length; a += POSV.per) {
       const cards = [];
       for (const x of list.slice(a, a + POSV.per)) {
         const url = await posFrame(x.snap.t);
-        cards.push('<div class="cd">' + (url ? '<img src="' + url + '">' : '<div class="nofr">' + fmt(x.snap.t) + "</div>") + PosLib.courtSvg([x.snap], posSvgOpts()) +
+        cards.push('<div class="cd">' + (url ? '<img src="' + url + '">' : '<div class="nofr">' + fmt(x.snap.t) + "</div>") + PosLib.courtSvg([posSnap(x)], posSvgOpts()) +
           '<p class="in">' + esc(posInfoN(x, names)) + "</p><p>" + (x.snap.tags || []).map(t => '<span class="tg">' + esc(t) + "</span>").join(" ") + "</p></div>");
       }
       pages.push('<div class="row">' + cards.join("") + "</div>");
@@ -4631,7 +4652,7 @@ async function posPng() {                                  // la schermata del c
   if (POSV.mode === "over") {
     const L = posLegend(list), h = Math.round((W - 2 * pad) * 110 / 200);
     c.width = W; c.height = h + 2 * pad + 40; g.fillStyle = "#0e0f10"; g.fillRect(0, 0, c.width, c.height);
-    const im = await posImg(svgUrl(PosLib.courtSvg(list.map(x => x.snap), posOverOpts(L.col))));
+    const im = await posImg(svgUrl(PosLib.courtSvg(list.map(posSnap), posOverOpts(L.col))));
     if (im) g.drawImage(im, pad, pad, W - 2 * pad, h);
     let x = pad; L.items.forEach(i => { g.fillStyle = i.color; g.beginPath(); g.arc(x + 7, h + pad + 21, 7, 0, 7); g.fill(); text(i.text, x + 20, h + pad + 10); x += 40 + g.measureText(i.text).width; });
   } else {
@@ -4641,7 +4662,7 @@ async function posPng() {                                  // la schermata del c
     for (const [j, x] of page.entries()) {
       const X = pad + j * (cw + pad), url = await posFrame(x.snap.t), fi = url && await posImg(url);
       if (fi) g.drawImage(fi, X, pad, cw, fh); else { g.fillStyle = "#2b2f36"; g.fillRect(X, pad, cw, fh); text(fmt(x.snap.t), X + cw / 2 - 30, pad + fh / 2 - 10, 18, "#aaa"); }
-      const im = await posImg(svgUrl(PosLib.courtSvg([x.snap], posSvgOpts())));
+      const im = await posImg(svgUrl(PosLib.courtSvg([posSnap(x)], posSvgOpts())));
       if (im) g.drawImage(im, X, pad + fh + 8, cw, ch);
       text(posInfoN(x, $("posnames").checked), X, pad + fh + ch + 16);
       text((x.snap.tags || []).join(" · "), X, pad + fh + ch + 42, 16, "#9ec1ff");
