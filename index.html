@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261211-0947">
+<meta name="vsv-versione" content="20261211-2309">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -392,7 +392,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <details class="msel" id="fpos" title="Posizione in campo del giocatore al momento del tocco (P1-P6)"><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="frot" title="Rotazione: posizione del palleggiatore a inizio rally (P1-P6)"><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="fdet" title="Dettagli del tocco scritti nello scout .dvw: tipo di battuta, tipo di palla, tipo di colpo, muro, codici speciali..." hidden><summary></summary><div class="mlist"></div></details>
-    <details class="msel" id="fda" title="Zona di partenza del colpo (battuta, attacco, free ball): solo con lo scout .dvw" hidden><summary></summary><div class="mlist"></div></details>
+    <details class="msel" id="fda" title="Zona di partenza del colpo (battuta, attacco, free ball; in ricezione e difesa il colpo avversario)" hidden><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="fa" title="Zona di arrivo del colpo (battuta, ricezione, attacco, free ball): solo con lo scout .dvw" hidden><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="fwon" title="Chi ha segnato il punto"><summary></summary><div class="mlist"></div></details>
     <details class="msel" id="fann" title="Etichette messe ai tocchi (scout fatto nella pagina)" hidden><summary></summary><div class="mlist"></div></details>
@@ -1557,7 +1557,7 @@ const ScoutLib = (function () {
     let c = sk + typ + e.v;
     const zz = (e.z0 || "~") + (e.z1 || "~");
     if (sk === "A") c += "~~~" + zz + "~" + (e.s === "P" ? "T" : "H");
-    else if ("SRF".includes(sk) && (e.z0 || e.z1)) c += "~~~" + zz;
+    else if ("SRFD".includes(sk) && (e.z0 || e.z1)) c += "~~~" + zz;
     return c;
   }
   function liveReplay(doc) {
@@ -5266,10 +5266,10 @@ $("ledlg").addEventListener("close", () => { if (!$("ledlg").open) $("ledlg").cl
 // campo cliccabile nella finestra: il clic mette il punto preciso e sceglie la zona (partenza, poi arrivo)
 let LEC = null;
 const lePt = ev => { const r = $("lecourt").getBoundingClientRect(); return [clamp((ev.clientX - r.left) / r.width * 100, 0, 100), clamp((ev.clientY - r.top) / r.height * 100, 0, 100)]; };
-// meta' attesa per la partenza: la nostra, ma in ricezione e' la battuta avversaria (meta' loro)
+// meta' attesa per la partenza: la nostra, ma in ricezione e in difesa e' il colpo avversario (meta' loro)
 // fondamentale scelto nella finestra; "G" = punto generico avversario (partenza di la', arrivo da noi, come la ricezione)
 const leSk = () => ($("les") ? $("les").value : "G");
-const leHalf0 = () => { const l = evLeftAt(leIdx); return leSk() === "R" || leSk() === "G" ? !l : l; };
+const leHalf0 = () => { const l = evLeftAt(leIdx); return "RDG".includes(leSk()) ? !l : l; };
 // il punto resta dove si clicca; la zona c'e' solo se il punto e' nella meta' attesa (battuta in rete, palla rimasta
 // nel proprio campo: nessuna zona)
 function leSetPt(k, p) {
@@ -5312,7 +5312,7 @@ function leShow() {
   const s = leSk();
   if (s === "G") { $("legtr").hidden = $("lecr").hidden = !($("lewho").value === "loro" && $("ler").value === "#"); return; }
   $("lebtr").hidden = !(s === "S" || s === "R");
-  $("letrr").hidden = !(TRACK(s) || s === "R");
+  $("letrr").hidden = !(TRACK(s) || s === "R" || s === "D");
   $("lepmr").hidden = !(s === "A" || s === "P");
   if ($("lecr")) $("lecr").hidden = $("letrr").hidden;
 }
@@ -5327,9 +5327,9 @@ $("leok").onclick = () => {
   if (e.k === "t") {
     e.n = +$("len").value; e.s = $("les").value; e.v = $("lev").value;
     if (e.s === "S" || e.s === "R") e.bt = $("lebt").value; else delete e.bt;
-    if (e.s === "R") {                                         // ricezione: zone della battuta avversaria (partenza di la', arrivo da noi)
+    if (e.s === "R" || e.s === "D") {                          // ricezione e difesa: zone del colpo avversario (partenza di la', arrivo da noi)
       const left = evLeftAt(leIdx), z0 = $("lez0").value, z1 = $("lez1").value;
-      if (z0 !== (e0.z0 || "")) { if (z0) { e.z0 = z0; if (e.p0) e.p0 = LV.zoneCenter(z0, !left, true); } else { delete e.z0; delete e.p0; } }
+      if (z0 !== (e0.z0 || "")) { if (z0) { e.z0 = z0; if (e.p0) e.p0 = LV.zoneCenter(z0, !left, e.s === "R"); } else { delete e.z0; delete e.p0; } }
       if (z1 !== (e0.z1 || "")) { if (z1) { e.z1 = z1; if (e.p1) e.p1 = LV.zoneCenter(z1, left); } else { delete e.z1; delete e.p1; } }
       delete e.pm;
     } else if (!TRACK(e.s)) { delete e.z0; delete e.z1; delete e.p0; delete e.p1; delete e.pm; }
@@ -5343,11 +5343,11 @@ $("leok").onclick = () => {
       if (!(e.s === "A" || e.s === "P")) delete e.pm;
       if (!e.p0) { delete e.p1; delete e.z1; delete e.pm; }
     }
-    if ((TRACK(e.s) || e.s === "R") && LEC && (LEC.set0 || LEC.set1 || LEC.setm)) {        // punti cliccati sul campo della finestra
+    if ((TRACK(e.s) || e.s === "R" || e.s === "D") && LEC && (LEC.set0 || LEC.set1 || LEC.setm)) {        // punti cliccati sul campo della finestra
       const left = evLeftAt(leIdx);
       if (LEC.set0) { e.p0 = LEC.p0; if (LEC.z0) e.z0 = LEC.z0; else delete e.z0; }
       if (LEC.set1) { e.p1 = LEC.p1; if (LEC.z1) e.z1 = LEC.z1; else delete e.z1; }
-      if (e.s !== "R") {
+      if (e.s !== "R" && e.s !== "D") {
         if (!e.p0 && e.z0) e.p0 = LV.zoneCenter(e.z0, left, e.s === "S");
         if (!e.p1 && e.z1 && e.p0) e.p1 = LV.zoneCenter(e.z1, !left);
         if ((e.s === "A" || e.s === "P") && $("lepm").checked && e.p0 && e.p1) e.pm = LEC.pm || (!LEC.setm && e0.pm) || [left ? 51 : 49, Math.round((e.p0[1] + e.p1[1]) / 2)];
@@ -5567,7 +5567,7 @@ function svCourt() {
   if (last && (last.k === "t" || last.k === "g") && !C) {
     // senza punti cliccati (scout convertito da VS, zone corrette nella finestra): centro delle zone.
     // In ricezione e nel punto avversario la partenza e' nella meta' avversaria, l'arrivo e' da noi.
-    const i = LIVE.ev.indexOf(last), lf = i >= 0 ? evLeftAt(i) : left, r = last.s === "R" || last.k === "g";
+    const i = LIVE.ev.indexOf(last), lf = i >= 0 ? evLeftAt(i) : left, r = last.s === "R" || last.s === "D" || last.k === "g";
     const p0 = last.p0 || (last.z0 ? LV.zoneCenter(+last.z0, r ? !lf : lf, last.s === "S" || last.s === "R") : null);
     const p1 = last.p1 || (last.z1 ? LV.zoneCenter(+last.z1, r ? lf : !lf) : null);
     if (p0 || p1) s += trk(p0, last.pm, p1, "old");
