@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261209-1421">
+<meta name="vsv-versione" content="20261211-0947">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -236,8 +236,10 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
 #mobhead{display:flex;align-items:center;gap:10px;padding:8px 12px}#mobhead b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mob .mseg{display:flex;gap:0;margin:0 12px 8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 #mob .mseg button{flex:1;border:0;border-radius:0;background:var(--card);color:var(--fg)}#mob .mseg button.on{background:var(--acc);color:#fff}
+/* video e comandi restano in alto mentre si scorre l'elenco */
+#mobtopv{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
 #mobvid{position:relative;background:#000}
-#mobvid video{display:block;width:100%;height:auto;max-height:60vh;border-radius:0}
+#mobvid video{display:block;width:100%;height:auto;max-height:45vh;border-radius:0}
 #mobnovid{padding:12px 16px}
 #mobctl{display:flex;gap:8px;padding:8px 12px}#mobctl button{flex:1;font-size:20px}
 #mobseq{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 8px}
@@ -636,9 +638,9 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <div id="mobhead"><b id="mobtitle"></b><button id="mobopen">Apri&hellip;</button></div>
     <div class="mseg" id="mobtabs"><button data-t="video" class="on">Video</button><button data-t="stat" id="mobtabstat">Statistiche</button></div>
     <div id="mobvideo">
-      <div id="mobvid"></div>
+      <div id="mobtopv"><div id="mobvid"></div>
       <div id="mobnovid" hidden><span class="mut">Il video non c'&egrave;.</span> <button id="mobvpick">Scegli il video</button> <button id="mobvlink">Link del video su OneDrive</button></div>
-      <div id="mobctl"><button id="mobprev" title="Clip precedente">&#9198;</button><button id="mobplay" class="pri">&#9654;</button><button id="mobnext" title="Clip successiva">&#9197;</button><button id="mobspeed">1x</button></div>
+      <div id="mobctl"><button id="mobprev" title="Clip precedente">&#9198;</button><button id="mobplay" class="pri">&#9654;</button><button id="mobnext" title="Clip successiva">&#9197;</button><button id="mobspeed">1x</button></div></div>
       <div id="mobseq"></div>
       <div class="mseg" id="mobmode" hidden><button data-m="clip">Clip</button><button data-m="tch">Tocchi</button></div>
       <div id="mobsum"><button id="mobfbtn">Filtri</button><span id="mobsumtxt"></span><span id="mobcount" class="mut"></span></div>
@@ -6250,7 +6252,8 @@ function mobPlay(i) {
   v.currentTime = MOBL[i].start;
   const pr = v.play(); if (pr && pr.catch) pr.catch(() => { /* senza video o senza gesto dell'utente */ });
   mobRenderList(); mobRenderSeq();
-  const el = $("moblist").querySelector(".mi.on"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+  const el = $("moblist").querySelector(".mi.on");
+  if (el && el.scrollIntoView) { $("mob").style.scrollPaddingTop = $("mobtopv").offsetHeight + "px"; el.scrollIntoView({ block: "nearest" }); }   // non sotto il video fisso
 }
 function mobVideo() {
   MOBL = mobList();
