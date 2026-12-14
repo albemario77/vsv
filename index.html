@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261214-1241">
+<meta name="vsv-versione" content="20261214-1537">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -66,7 +66,7 @@ video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vcal[hidden]{display:none}
 #vmet[hidden]{display:none}
 #vpos{position:fixed;right:8px;top:56px;width:480px;max-width:calc(100vw - 16px);max-height:calc(100vh - 70px);overflow:auto;z-index:30;background:rgba(18,19,21,.96);color:#eee;border:1px solid #444;border-radius:8px;padding:10px;font-size:14px;display:flex;flex-direction:column;gap:7px}
-#vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:13px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
+#ledlg #vpos{position:static;width:auto;max-width:none;max-height:none;overflow:visible}#vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:13px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
 #vposcourt svg{width:100%;display:block;border-radius:4px}#vposlu{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposlu button.on{opacity:.45}#vposopp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposopp button.on{opacity:.45}#vposopp button[data-on]{border-color:#e5534b}
 #vpos .vposrow{display:flex;gap:6px;align-items:center}#vpos select{flex:1;min-width:0}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
 #vzoom.on{cursor:grab}
@@ -4378,6 +4378,8 @@ function posEnd(save) {
     store.save(); markDirty(true);
   }
   POS = null; $("vpos").hidden = true; $("vgpos").classList.remove("pri"); gridDraw();
+  if ($("vpos").parentNode !== document.body) document.body.appendChild($("vpos"));   // era dentro la finestra del tocco: torna al suo posto
+  if ($("lecr")) $("lecr").hidden = false;
   if ($("lepos")) lePosSync();
   if (save) { renderRows(); renderCine(); }
   if (save && typeof posShow === "function" && $("posdlg") && $("posdlg").open) posShow();
@@ -5360,6 +5362,8 @@ function lePosToggle() {
   if (!POS) return;
   POS.le = true;
   if (ex < 0 && key) POS.touch = key;
+  $("leposr").after($("vpos"));                            // dentro la finestra (di lato coprirebbe il riquadro), al posto del campetto della traiettoria
+  if ($("lecr")) $("lecr").hidden = true;
   posRender(); gridDraw(); lePosSync();
 }
 function leClick(p) {
