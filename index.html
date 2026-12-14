@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261211-2309">
+<meta name="vsv-versione" content="20261214-1118">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -28,6 +28,8 @@ dialog.stdlg{max-width:min(1200px,96vw);width:96vw;max-height:92vh}
 dialog.posdlg{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;padding:12px 16px;background:#0e0f10;color:#eee;border:0}
 .posdlg .poshead{gap:8px;align-items:center;flex-wrap:wrap}.posdlg h2{margin:0;font-size:18px}.posdlg .mut{color:#9a9a9a}
 .oppdlg{width:min(820px,96vw);max-width:none}.oppdlg h2{margin:0;font-size:18px}.oppdlg .grow{flex:1}.oppdlg .oppc{display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:6px 0;padding:8px;background:#3d6b4a;border-radius:6px;width:max-content}
+#lsopp .oppc{display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:6px 0;padding:8px;background:#3d6b4a;border-radius:6px;width:max-content}
+#lsopp .oppc label{display:flex;flex-direction:column;font-size:11px;color:#eee}#lsopp .oppc input{width:56px}#lsopp .oppnet{grid-column:1/4;border-top:3px solid #fff;font-size:10px;color:#fff;text-align:center}
 .oppdlg .oppc label{display:flex;flex-direction:column;font-size:11px;color:#eee}.oppdlg .oppc input{width:56px}.oppdlg .oppnet{grid-column:1/4;border-top:3px solid #fff;font-size:10px;color:#fff;text-align:center}
 .oppdlg .opperr{color:#ff6b5e;min-height:1em;margin:4px 0}.oppdlg .oppsub{display:flex;gap:6px;align-items:center;margin:3px 0;white-space:nowrap;flex-wrap:wrap}.oppdlg .oppsub input{width:3.6em}.oppdlg input[type=number]{width:4.2em}
 .posdlg .mseg button.on{background:var(--acc);color:#fff}#posbody{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
@@ -475,7 +477,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         oppure <kbd>1</kbd>-<kbd>6</kbd>. Esempio: <kbd>12</kbd> <kbd>A</kbd> <kbd>4</kbd> <kbd>6</kbd> <kbd>#</kbd>.<br>
         Con il campo segnato sul video (Griglia &rarr; Segna il campo) partenza e arrivo si cliccano anche sul video, a terra (piedi o punto di caduta); <kbd>Maiusc</kbd>+clic sul video = muro.<br>
         <kbd>Backspace</kbd> annulla (dentro un tocco: l'ultimo tasto) &middot; <kbd>Esc</kbd> abbandona il tocco &middot; <kbd>F1</kbd>/<kbd>F2</kbd> nostro ER/PT &middot;
-        <kbd>F3</kbd>/<kbd>F4</kbd> ER/PT avversario &middot; <kbd>F5</kbd>/<kbd>F6</kbd> time-out nostro/avversario &middot; <kbd>F7</kbd> provvedimento &middot; <kbd>F8</kbd> cambio &middot; <kbd>F9</kbd> nota.<br>
+        <kbd>F3</kbd>/<kbd>F4</kbd> ER/PT avversario &middot; <kbd>F5</kbd>/<kbd>F6</kbd> time-out nostro/avversario &middot; <kbd>F7</kbd> provvedimento &middot; <kbd>F8</kbd> cambio &middot; <kbd>F9</kbd> nota &middot; <kbd>F10</kbd> cambio avversario &middot; Ripetizione: l'azione si rigioca, lo scambio non conta.<br>
         Correzione: clic su una riga dell'elenco per selezionarla, poi Modifica, Elimina (<kbd>Canc</kbd>), Inserisci prima, All'istante del video; <kbd>Esc</kbd> toglie la selezione o chiude l'inserimento.<br>
         Video: <kbd>spazio</kbd> play/pausa &middot; frecce &plusmn;5 s (con <kbd>maiusc</kbd> &plusmn;1 s) &middot; <kbd>,</kbd> <kbd>.</kbd> fotogramma.
         Le lettere sono tutte a sinistra: la mano sinistra sceglie il fondamentale. Nella vista Scout <kbd>F</kbd> e <kbd>Z</kbd> non sono foto e zoom del video.</details>
@@ -500,6 +502,8 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
       <button data-f="7">Provvedimento <kbd>F7</kbd></button>
       <button data-f="8">Cambio <kbd>F8</kbd></button>
       <button data-f="9">Nota <kbd>F9</kbd></button>
+      <button data-f="10" title="Cambio delle avversarie: numero di chi esce e di chi entra (serve alla loro formazione nelle posizioni)">Cambio avv. <kbd>F10</kbd></button>
+      <button data-f="11" title="L'arbitro fa ripetere l'azione: i tocchi di questo scambio non contano, punteggio e battuta restano">Ripetizione</button>
       <button id="svrotb" title="Rotazione indietro (correzione a mano)">&#8634;</button>
       <button id="svrotf" title="Rotazione avanti (correzione a mano)">&#8635;</button>
       <button id="svundo" title="Annulla l'ultimo inserimento">Annulla <kbd>&#9003;</kbd></button>
@@ -531,6 +535,11 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
   <div class="row"><span>Il libero si cambia con</span><select id="lsp1"></select><span>e</span><select id="lsp2"></select><span class="mut" id="lspair"></span></div>
   <div class="row">Batte per primo: <label><input type="radio" name="lsserve" value="1"> noi</label><label><input type="radio" name="lsserve" value="0"> loro</label></div>
   <div class="row">Nel video giochiamo: <label><input type="radio" name="lsside" value="L"> a sinistra</label><label><input type="radio" name="lsside" value="R"> a destra</label> <span class="mut">(telecamera dietro un fondo: a sinistra = metà vicina)</span></div>
+  <details id="lsopp" open><summary>Formazione avversaria <span class="mut">(facoltativa: loro rotazione e ruoli nelle posizioni)</span></summary>
+    <p class="mut">Numeri di maglia per zona, visti dalla loro parte (rete in alto, zona 1 = chi batte). I cambi si segnano nello scout (Cambio avversario).</p>
+    <div class="oppc" id="lsoz"></div>
+    <div class="row"><label>Palleggiatrice <select id="lsoset"></select></label><label>Libero <input type="number" min="0" max="99" id="lsolib" style="width:5em"></label><label>Secondo libero <input type="number" min="0" max="99" id="lsolib2" style="width:5em"></label></div>
+  </details>
   <p class="bad" id="lserr"></p>
   <div class="row"><button class="pri" id="lsok">Inizia il set</button><button id="lsno">Annulla</button></div>
 </dialog>
@@ -539,6 +548,13 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
   <div class="row"><label>Esce <select id="lsubout"></select></label><label>Entra <select id="lsubin"></select></label></div>
   <p class="mut">Per cambiare il libero scegli il libero che esce e quello che entra. Chi entra prende il posto, il ruolo e la coppia del libero di chi esce.</p>
   <div class="row"><button class="pri" id="lsubok">Conferma</button><button id="lsubno">Annulla</button></div>
+</dialog>
+<dialog id="losubdlg">
+  <h2>Cambio avversario</h2>
+  <div class="row"><label>Esce # <input type="number" min="0" max="99" id="losubout" style="width:5em"></label><label>Entra # <input type="number" min="0" max="99" id="losubin" style="width:5em"></label></div>
+  <div class="row" id="losubon"></div>
+  <p class="bad" id="losuberr"></p>
+  <div class="row"><button class="pri" id="losubok">Conferma</button><button id="losubno">Annulla</button></div>
 </dialog>
 <dialog id="lsandlg">
   <h2>Provvedimento arbitrale</h2>
@@ -586,7 +602,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
     <span class="mseg" id="posmode"><button data-m="side">Affiancate</button><button data-m="over">Sovrapposte</button></span>
     <span class="mseg" id="posper" title="Esempi per schermata"><button data-n="2">2</button><button data-n="3">3</button></span>
     <button class="sm" id="posprev" title="Indietro (freccia sinistra)">&#9664;</button><button class="sm" id="posnext" title="Avanti (freccia destra)">&#9654;</button>
-    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">avversarie: ogni rotazione</option><option value="1">avversarie P1</option><option value="2">avversarie P2</option><option value="3">avversarie P3</option><option value="4">avversarie P4</option><option value="5">avversarie P5</option><option value="6">avversarie P6</option></select><label class="mut" title="Sul campetto la traiettoria della palla del tocco (partenza verde, muro giallo, arrivo rosso), se lo scout della pagina ce l'ha"><input type="checkbox" id="postrk"> traiettoria</label><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
+    <span id="posexp"><button class="sm" id="pospng" title="Salva come immagine la schermata del confronto">Immagine</button><button class="sm" id="pospdf" title="PDF del confronto: una pagina per schermata">PDF&hellip;</button><label class="mut" title="Di serie nelle immagini e nei PDF ci sono solo i numeri di maglia"><input type="checkbox" id="posnames"> con i cognomi</label></span><select id="posorot" title="Solo le posizioni con questa rotazione delle avversarie (dalla formazione avversaria)"><option value="0">avversarie: ogni rotazione</option><option value="1">avversarie P1</option><option value="2">avversarie P2</option><option value="3">avversarie P3</option><option value="4">avversarie P4</option><option value="5">avversarie P5</option><option value="6">avversarie P6</option></select><label class="mut" title="Sul campetto la traiettoria della palla del tocco (partenza verde, muro giallo, arrivo rosso), se lo scout della pagina ce l'ha"><input type="checkbox" id="postrk"> traiettoria</label><label class="mut" id="posrolel" title="Nella vista sovrapposta i pallini avversari prendono il colore del ruolo"><input type="checkbox" id="posrole"> avversarie per ruolo</label><label class="mut" id="posurolel" title="Nella vista sovrapposta i nostri pallini prendono il colore del ruolo (dalla formazione e dalla rotazione del punto)"><input type="checkbox" id="posurole"> nostre per ruolo</label><button class="sm" id="posselbtn" title="Mostra o nascondi l'elenco per scegliere le posizioni da confrontare">Scelta</button><span style="flex:1"></span><button class="sm" id="posclose">Chiudi</button></div>
   <p class="mut" id="posflt"></p>
   <div id="poswrap"><div id="possel"></div><div id="posbody"></div></div>
 </dialog>
@@ -1566,7 +1582,7 @@ const ScoutLib = (function () {
     const name = n => { const p = ros.get(n); return p ? titleCase(String(p.cog || "").trim()) : ""; };
     const x = { raw: {}, starts: {}, ends: {}, odd: 0 };
     const out = { side, team: (home ? "Locali: " : "Ospiti: ") + (doc.us || "").trim(), touchList: [], plist: [], sets: [], issues: [],
-      st: null, rs: null, rally: [], phase: "setup", setsWon: [0, 0], to: { noi: 0, loro: 0 }, bt: {}, played: {}, x, last: null };
+      st: null, rs: null, rally: [], osubs: [], phase: "setup", setsWon: [0, 0], to: { noi: 0, loro: 0 }, bt: {}, played: {}, x, last: null };
     let st = null, set = 0, rally = [], ev = [], evr = [], cfgNext = null, id = 1, rs = null, blkAt = -1;   // blkAt: indice dell'ultimo attacco murato che ha chiuso il punto
     const tmOf = t => clockOf(doc.clock || doc.time, t);              // orario delle righe: ora d'inizio + istante del video
     const score = s => (side === "loc" ? { loc: s.score[0], osp: s.score[1] } : { loc: s.score[1], osp: s.score[0] });
@@ -1648,7 +1664,20 @@ const ScoutLib = (function () {
         if (!ours && e.r === "#" && (e.z0 || e.z1)) out.plist[out.plist.length - 1].gz = [String(e.z0 || ""), String(e.z1 || "")];   // punto avversario: zone da-a
         return;
       }
+      if (e.k === "rep") {                                                 // ripetizione: lo scambio non conta, si ribatte
+        const n = rally.length;
+        rally = []; rs = null;
+        evRow(">ripetizione"); ev.push("ripetizione dell'azione" + (n ? " (" + n + (n === 1 ? " tocco annullato)" : " tocchi annullati)") : ""));
+        return;
+      }
       if (rally.length) out.issues.push("Set " + set + ": evento in mezzo a uno scambio (n. " + (i + 1) + ").");
+      if (e.k === "osub") {                                                // cambio avversario: per la loro formazione (posizioni)
+        const o = Number(e.out), n = Number(e.in), sc = score(st);
+        out.osubs.push({ set, loc: sc.loc, osp: sc.osp, out: o, inn: n, ev: i });
+        evRow(code("loro") + "c" + pad2(o) + ":" + pad2(n));
+        ev.push("cambio " + who("loro") + ": esce #" + o + ", entra #" + n);
+        return;
+      }
       if (e.k === "sub") {
         const o = Number(e.out), n = Number(e.in), lib = st.lib === o;
         try { st = Rules.sub(st, o, n); } catch (err) { out.issues.push("Set " + set + ": " + err.message); return; }
@@ -1806,6 +1835,7 @@ const ScoutLib = (function () {
         const cm = e.c.match(/^([*a])c(\d+):(\d+)/);
         if (cm) {
           if ((cm[1] === "*") === (mine === "loc")) doc.ev.push({ k: "sub", t: T(-1, e.tm), out: +cm[2], in: +cm[3] });
+          else { doc.ev.push({ k: "osub", t: T(-1, e.tm), out: +cm[2], in: +cm[3] }); continue; }   // cambio avversario
           const nl = e.cfg ? num(e.cfg.split(";")[11]) : null;            // libero cambiato insieme al cambio: in VS non ha una riga
           if (nl !== null && lib !== null && nl !== lib) { doc.ev.push({ k: "sub", t: T(-1, e.tm), out: lib, in: nl }); lib = nl; }
           continue;
@@ -2115,7 +2145,7 @@ const PosLib = (() => {
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   // campo 18x9 in viewBox 0 0 200 110 (margine 10, 10 px al metro). opts: label(n) testo del pallino nostro,
   // labOut: etichetta delle avversarie accanto al pallino (campo piccolo del pannello); color(snap, i) colore per esempio (vista sovrapposta), oppLabel(p, snap) / oppColor(p, snap) testo e colore dei pallini
-  // avversari, sel {i, k} pallino selezionato, r raggio; snap.trk traiettoria della palla (noTrk: non disegnarla)
+  // avversari, usRole(p, snap) ruolo della nostra (scritto accanto al pallino) e usColor(p, snap) colore, sel {i, k} pallino selezionato, r raggio; snap.trk traiettoria della palla (noTrk: non disegnarla)
   function courtSvg(snaps, opts) {
     // y disegnato dal basso: chi guarda la rete (verso destra) ha la zona 4 alla sua sinistra, cioe' in alto (y=9 nella
     // meta' del fondo 1, come per le zone dei clic sul video)
@@ -2136,7 +2166,7 @@ const PosLib = (() => {
       });
     });
     (snaps || []).forEach((snap, i) => norm(snap).forEach((p, k) => {
-      const col = p.s === "a" && o.oppColor ? o.oppColor(p, snap, i) : o.color ? o.color(snap, i) : p.s === "n" ? "#f0c419" : "#e5534b", on = o.sel && o.sel.i === i && o.sel.k === k;
+      const col = p.s === "a" && o.oppColor ? o.oppColor(p, snap, i) : p.s === "n" && o.usColor ? o.usColor(p, snap, i) : o.color ? o.color(snap, i) : p.s === "n" ? "#f0c419" : "#e5534b", on = o.sel && o.sel.i === i && o.sel.k === k;
       const rr = p.s === "n" ? r : r * 0.8, lab = p.s === "n" ? (p.n !== null && p.n !== undefined ? (o.label ? o.label(p.n) : String(p.n)) : "")
         : o.oppLabel ? String(o.oppLabel(p, snap) || "") : "";
       s += '<g data-i="' + i + '" data-k="' + k + '" style="cursor:pointer"><circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="' + rr +
@@ -2144,7 +2174,9 @@ const PosLib = (() => {
         (lab && o.labOut && p.s !== "n" ? '<text x="' + (X(p.x) > 170 ? X(p.x) - rr - 0.8 : X(p.x) + rr + 0.8).toFixed(1) + '" y="' + (Y(p.y) + 2.4).toFixed(1) +
           '" font-size="7" text-anchor="' + (X(p.x) > 170 ? "end" : "start") + '" font-family="system-ui,sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width=".9" paint-order="stroke">' + esc(lab) + "</text>"
         : lab ? '<text x="' + X(p.x).toFixed(1) + '" y="' + (Y(p.y) + 1.6).toFixed(1) + '" font-size="' + (lab.length > 2 ? 2.6 : 4.4) +
-          '" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" fill="#000">' + esc(lab) + "</text>" : "") + "</g>";
+          '" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" fill="#000">' + esc(lab) + "</text>" : "") +
+        (p.s === "n" && o.usRole && o.usRole(p, snap) ? '<text class="prole" x="' + (X(p.x) + rr * 0.75).toFixed(1) + '" y="' + (Y(p.y) - rr * 0.6).toFixed(1) +
+          '" font-size="3.6" font-family="system-ui,sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width=".7" paint-order="stroke">' + esc(o.usRole(p, snap)) + "</text>" : "") + "</g>";
     }));
     return s + "</svg>";
   }
@@ -2180,7 +2212,17 @@ const PosLib = (() => {
     return null;
   }
 
-  return { norm, usSide, touchAt, findTouch, pass, colors, courtSvg, oppAt, ROLE_COL, PAL, GREY };
+  // ruoli delle nostre nel punto: formazione (zona 1..6) e rotazione "P<zona della palleggiatrice>", come ScoutLib.Rules
+  // (dopo la palleggiatrice: banda, centrale, opposto, banda, centrale); libs = liberi. Mai dal numero di maglia.
+  const ROLE_AT = ["P", "B", "C", "O", "B", "C"];
+  function usRoles(lineup, rot, libs) {
+    const r = Number(String(rot || "").replace(/^P/, "")), o = {};
+    if (!Array.isArray(lineup) || lineup.length !== 6 || !(r >= 1 && r <= 6)) return o;
+    lineup.forEach((n, i) => { if (n !== null && n !== undefined) o[n] = ROLE_AT[(i + 1 - r + 6) % 6]; });
+    (libs || []).forEach(n => { if (n !== null && n !== undefined && !(n in o)) o[n] = "L"; });
+    return o;
+  }
+  return { norm, usSide, touchAt, findTouch, pass, colors, courtSvg, oppAt, usRoles, ROLE_COL, PAL, GREY };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PosLib;
 
@@ -4328,6 +4370,7 @@ function posEnd(save) {
     store.save(); markDirty(true);
   }
   POS = null; $("vpos").hidden = true; $("vgpos").classList.remove("pri"); gridDraw();
+  if ($("lepos")) lePosSync();
   if (save) { renderRows(); renderCine(); }
   if (save && typeof posShow === "function" && $("posdlg") && $("posdlg").open) posShow();
 }
@@ -4335,6 +4378,7 @@ function posClick(q, shift) {
   const M = vcMap(); if (!M || !POS) return;
   const px = vidPx(q), c = hInv(M.Hi, px[0], px[1]);
   if (!c || !isFinite(c[0]) || !isFinite(c[1]) || c[0] < -3 || c[0] > 21 || c[1] < -3 || c[1] > 12) return;   // fuori dal campo allargato
+  if (POS.le && POS.edit === null && !POS.pts.length) POS.t = v.currentTime;   // dalla finestra del tocco: fotogramma del primo clic
   POS.pts.push({ x: Math.round(c[0] * 100) / 100, y: Math.round(c[1] * 100) / 100, s: shift ? "a" : "n", n: null });
   POS.sel = POS.pts.length - 1;
   posRender(); gridDraw();
@@ -4351,9 +4395,9 @@ function posRender() {
   const us = POS.us = posUs(POS.pts, POS.t), found = posFound(POS.touch);
   $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
   $("vposrm").hidden = POS.edit === null;
-  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch, trk: POSV.noTrk ? null : posTrk(found) }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, labOut: true });
-  const used = new Set(POS.pts.filter(p => p.s === "n").map(p => p.n)), lu = posLineup(found);
-  $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc(pname(n) || "") + '">' + n + "</button>").join("")
+  $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch, trk: POSV.noTrk ? null : posTrk(found) }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, usRole: posUsRole, labOut: true });
+  const used = new Set(POS.pts.filter(p => p.s === "n").map(p => p.n)), lu = posLineup(found), rm = usRoleMap(found);
+  $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc((pname(n) || "") + (rm[n] ? " · " + ROLE_NAME[rm[n]] : "")) + '">' + n + (rm[n] ? " " + rm[n] : "") + "</button>").join("")
     : '<span class="mut">Numero</span><input type="number" min="0" max="99" style="width:4em" title="Numero di maglia del pallino scelto, poi Invio">';
   posOppRow();
   const ts = found && found.p ? found.p.touches : [];
@@ -4447,7 +4491,7 @@ $("vposlu").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && e.t
 // ---- confronto delle posizioni salvate: affiancate (2-3 per schermata) o sovrapposte su un campo, con i filtri di oggi
 const POSV = { mode: "side", per: 2, at: 0 };
 try { Object.assign(POSV, JSON.parse(localStorage.getItem("volleycut:posv") || "{}"), { at: 0 }); } catch (e) { /* valori di partenza */ }
-const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel, oppRole: !!POSV.oppRole, noTrk: !!POSV.noTrk })); } catch (e) { /* niente */ } };
+const posvSave = () => { try { localStorage.setItem("volleycut:posv", JSON.stringify({ mode: POSV.mode, per: POSV.per, hideSel: !!POSV.hideSel, oppRole: !!POSV.oppRole, usRole: !!POSV.usRole, noTrk: !!POSV.noTrk })); } catch (e) { /* niente */ } };
 // posizioni scelte da confrontare (per istante): se ce n'e' almeno una, il confronto mostra solo quelle
 const POSSEL = new Set();
 const posKey = s => String(Math.round(s.t * 1000));
@@ -4503,9 +4547,17 @@ function posTrk(found) {
   return [m(e.p0), m(e.pm), m(e.p1)];
 }
 const posSnap = x => (POSV.noTrk ? x.snap : Object.assign({}, x.snap, { trk: posTrk(x.found) }));
-const posSvgOpts = () => ({ oppLabel: posOppLabel });
-const posOverOpts = col => Object.assign({ color: col, r: 3.4, label: () => "" }, POSV.oppRole ? { oppColor: posOppColor } : {});
-const posRoleLegend = () => (POSV.oppRole ? ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: "avversarie: " + ROLE_NAME[r] })) : []);
+// nostre: ruolo dalla formazione e dalla rotazione del punto legato (liberi dall'inizio set dello scout della pagina)
+function usRoleMap(found) {
+  const p = found && found.p; if (!p) return {};
+  const se = LIVE ? LIVE.ev.filter(e => e.k === "set")[(+p.set || 1) - 1] : null;
+  return PosLib.usRoles(p.lineup, p.rot, se ? [se.lib, se.lib2] : []);
+}
+const posUsRole = (p, snap) => (p.n === null || p.n === undefined || !snap || !snap.touch ? "" : usRoleMap(posFound(snap.touch))[p.n] || "");
+const posUsColor = (p, snap) => PosLib.ROLE_COL[posUsRole(p, snap)] || PosLib.GREY;
+const posSvgOpts = () => ({ oppLabel: posOppLabel, usRole: posUsRole });
+const posOverOpts = col => Object.assign({ color: col, r: 3.4, label: () => "" }, POSV.oppRole ? { oppColor: posOppColor } : {}, POSV.usRole ? { usColor: posUsColor } : {});
+const posRoleLegend = () => ["P", "O", "B", "C", "L"].map(r => ({ color: PosLib.ROLE_COL[r], text: (POSV.usRole && POSV.oppRole ? "" : POSV.usRole ? "nostre: " : "avversarie: ") + ROLE_NAME[r] })).filter(() => POSV.oppRole || POSV.usRole);
 const posTags = tags => (tags || []).map(t => '<span class="tagp" style="padding-right:8px">' + esc(t) + "</span>").join(" ");
 // etichette del tocco legato alla posizione (o del punto, per gli eventi generici)
 const posTchTags = x => { const f = x.found; return f ? ((f.g ? f.p.tags : f.t && f.t.tags) || []).filter(t => String(t).trim()) : []; };
@@ -4519,7 +4571,7 @@ function posShow() {
   const orot = +POSV.orot || 0, rotOk = x => !orot || posOppRot(x.snap) === orot;
   const inFilt = new Set(filt.map(x => x.i)), fltOk = x => inFilt.has(x.i);           // i filtri dello scout valgono anche per le spuntate
   POSL = tmp && tmp.length ? tmp : chosen.length ? chosen.filter(x => rotOk(x) && fltOk(x)) : filt.filter(rotOk);
-  $("posorot").value = String(orot); $("posrole").checked = !!POSV.oppRole; $("postrk").checked = !POSV.noTrk; $("posrolel").hidden = POSV.mode !== "over";
+  $("posorot").value = String(orot); $("posrole").checked = !!POSV.oppRole; $("posurole").checked = !!POSV.usRole; $("posurolel").hidden = POSV.mode !== "over"; $("postrk").checked = !POSV.noTrk; $("posrolel").hidden = POSV.mode !== "over";
   const seen = new Set(filt.map(x => x.i));
   POSSIDE = filt.concat(chosen.filter(x => !seen.has(x.i))).sort((a, b) => a.snap.t - b.snap.t);
   $("possel").hidden = !!POSV.hideSel;
@@ -4583,6 +4635,7 @@ $("posmode").onclick = e => { const b = e.target.closest("button[data-m]"); if (
 $("posper").onclick = e => { const b = e.target.closest("button[data-n]"); if (b) { POSV.per = +b.dataset.n; POSV.at = Math.floor(POSV.at / POSV.per) * POSV.per; posvSave(); posShow(); } };
 $("posorot").onchange = () => { POSV.orot = +$("posorot").value; POSV.at = 0; posShow(); };
 $("posrole").onchange = () => { POSV.oppRole = $("posrole").checked; posvSave(); posShow(); };
+$("posurole").onchange = () => { POSV.usRole = $("posurole").checked; posvSave(); posShow(); };
 $("postrk").onchange = () => { POSV.noTrk = !$("postrk").checked; posvSave(); posShow(); };
 $("posprev").onclick = () => posPage(-1);
 $("posnext").onclick = () => posPage(1);
@@ -4694,7 +4747,15 @@ $("pospdf").onclick = async () => {
 };
 $("scpos").onclick = () => { POSTMP = null; POSV.at = 0; posShow(); };
 // ---- formazione avversaria (D.opp): sei numeri per zona, palleggiatrice, liberi e cambi per set; rotazione e ruoli da PosLib.oppAt
-const oppAtKey = key => (SCOUT && key ? PosLib.oppAt(SCOUT.points, D.opp, SCOUT.side || "loc", ScoutLib.Rules, key) : null);
+// con lo scout della pagina in uso i cambi avversari segnati nello scout (evento «Cambio avversario») si aggiungono a quelli
+// scritti nella finestra della formazione
+function oppEff() {
+  if (!(SCOUT && SCOUT.live && LRF && LRF.osubs && LRF.osubs.length && D.opp && D.opp.sets)) return D.opp;
+  const sets = JSON.parse(JSON.stringify(D.opp.sets));
+  LRF.osubs.forEach(c => { const f = sets[String(c.set)]; if (f) (f.subs = f.subs || []).push({ loc: c.loc, osp: c.osp, out: c.out, inn: c.inn }); });
+  return { sets };
+}
+const oppAtKey = key => (SCOUT && key ? PosLib.oppAt(SCOUT.points, oppEff(), SCOUT.side || "loc", ScoutLib.Rules, key) : null);
 let OPPW = null;                                           // set in modifica: { set, f: { lu, setter, lib, lib2, serve, subs } }
 const oppSets = () => { const ss = SCOUT ? [...new Set(SCOUT.points.map(p => +p.set))].filter(Boolean).sort((a, b) => a - b) : []; return ss.length ? ss : [1, 2, 3, 4, 5]; };
 function oppScoutServe(set) {                              // chi batte per primo secondo lo scout: true = loro, false = noi, null = non si sa
@@ -5030,6 +5091,8 @@ function evText(e) {
     (e.z0 || e.z1 ? " " + (e.z0 || "?") + "→" + (e.z1 || "?") : "");
   if (e.k === "set") return "inizio set";
   if (e.k === "sub") return "cambio: esce #" + e.out + ", entra #" + e.in;
+  if (e.k === "osub") return "cambio avversario: esce #" + e.out + ", entra #" + e.in;
+  if (e.k === "rep") return "ripetizione dell'azione";
   if (e.k === "to") return "time-out " + (e.who === "noi" ? "nostro" : "avversario");
   if (e.k === "san") return "provvedimento: " + LV.SAN[e.kind] + " (" + (e.who === "noi" ? "#" + e.n : e.who === "panchina" ? "panchina" : "avversari") + ")";
   if (e.k === "note") return "nota: " + e.txt;
@@ -5225,6 +5288,7 @@ function openEvDlg(i) {
   else if (e.k === "sub") x = '<div class="row"><label>Esce <select id="leout">' + rOpt(ros, +e.out) + '</select></label><label>Entra <select id="lein">' + rOpt(ros, +e.in) + "</select></label></div>";
   else if (e.k === "san") x = '<div class="row"><label>A chi <select id="lewho">' + optList([["noi", "nostra giocatrice"], ["panchina", "nostra panchina"], ["loro", "avversari"]], e.who) + "</select></label>" +
       '<select id="lesn">' + rOpt(ros, e.n, "—") + '</select><label>Quale <select id="lekind">' + optList(Object.keys(LV.SAN).map(k => [k, LV.SAN[k]]), e.kind) + "</select></label></div>";
+  else if (e.k === "osub") x = '<div class="row"><label>Esce # <input type="number" min="0" max="99" id="leoout" style="width:5em" value="' + e.out + '"></label><label>Entra # <input type="number" min="0" max="99" id="leoin" style="width:5em" value="' + e.in + '"></label></div>';
   else if (e.k === "rot") x = '<div class="row"><label>Correzione <select id="led">' + optList([["1", "rotazione avanti"], ["-1", "rotazione indietro"]], e.d) + "</select></label></div>";
   else if (e.k === "set") x = '<p class="mut">Della riga d\'inizio set qui si cambia solo l\'istante. Per la formazione usa i cambi o la correzione della rotazione; per rifarla da capo elimina l\'inizio del set e reimpostalo.</p>';
   $("lebody").innerHTML = x;
@@ -5252,7 +5316,43 @@ function openEvDlg(i) {
   const dl = $("ledlg"), side = (e.k === "t" || e.k === "g" && e.who === "loro" && e.r === "#") && !!vcMap() && !!v.videoWidth;
   if (dl.open) dl.close();
   dl.classList.toggle("side", side);
-  if (side) { v.pause(); dl.show(); if (LEC) leCourt(); } else dl.showModal();
+  if (side && (e.k === "t" || e.k === "g")) $("lebody").insertAdjacentHTML("beforeend", '<div class="row" id="leposr"><button class="sm" id="lepos"></button><span class="mut" id="leposh"></span></div>');
+  if ($("lepos")) { $("lepos").onclick = () => lePosToggle(); lePosSync(); }
+  if (side) {                                               // di lato: nessuna casella col cursore, i tasti del video funzionano subito
+    v.pause(); dl.show();
+    if (document.activeElement && dl.contains(document.activeElement)) document.activeElement.blur();
+    if (LEC) leCourt();
+  } else dl.showModal();
+}
+// posizioni nella finestra di lato: i clic sul video segnano i piedi (Maiusc+clic = avversaria) invece della traiettoria.
+// La posizione e' legata a questo tocco e prende il fotogramma del primo clic; il video si muove come sempre
+// (spazio, virgola, punto, frecce). Si salva da sola tornando alla traiettoria o chiudendo la finestra.
+function leTouchKey(i) {
+  if (!SCOUT || !SCOUT.live || !LIVE || !LIVE.ev[i]) return null;
+  for (const p of SCOUT.points) {
+    if (LIVE.ev[i].k === "g" && p.ei === i) return { set: p.set, loc: p.loc, osp: p.osp, i: "g" };
+    const k = (p.touches || []).findIndex(t => t.ev === i);
+    if (k >= 0) return { set: p.set, loc: p.loc, osp: p.osp, i: k };
+  }
+  return null;
+}
+function lePosSync() {
+  const b = $("lepos"); if (!b) return;
+  const on = !!(POS && POS.le);
+  b.classList.toggle("pri", on);
+  b.textContent = on ? "Torna alla traiettoria (P)" : "Posizioni (P)";
+  $("leposh").textContent = on ? "Clic sul video: piedi delle nostre, Maiusc+clic avversarie. Il fotogramma e' quello del primo clic." : "Segna le posizioni delle giocatrici per questo tocco.";
+}
+function lePosToggle() {
+  if (POS && POS.le) { posEnd(POS.pts.length > 0); lePosSync(); return; }
+  if (POS) posEnd(POS.pts.length > 0);
+  const key = leTouchKey(leIdx), ps = D.positions || [];
+  const ex = key ? ps.findIndex(x => x.touch && x.touch.i === key.i && String(x.touch.set) === String(key.set) && x.touch.loc === key.loc && x.touch.osp === key.osp) : -1;
+  posStart(ex >= 0 ? ex : undefined);                     // gia' segnata per questo tocco: si riprende (sul suo fotogramma)
+  if (!POS) return;
+  POS.le = true;
+  if (ex < 0 && key) POS.touch = key;
+  posRender(); gridDraw(); lePosSync();
 }
 function leClick(p) {
   if (LEC.next === 1 && "AP".includes(leSk()) && !LEC.pm && Math.abs(p[0] - 50) < 3) {
@@ -5262,7 +5362,7 @@ function leClick(p) {
     leSetPt(LEC.next, p); LEC.next = 1 - LEC.next;
   }
 }
-$("ledlg").addEventListener("close", () => { if (!$("ledlg").open) $("ledlg").classList.remove("side"); gridDraw(); });   // riaperta subito per un altro tocco: resta di lato
+$("ledlg").addEventListener("close", () => { if (POS && POS.le) posEnd(POS.pts.length > 0); if (!$("ledlg").open) $("ledlg").classList.remove("side"); gridDraw(); });   // riaperta subito per un altro tocco: resta di lato
 // campo cliccabile nella finestra: il clic mette il punto preciso e sceglie la zona (partenza, poi arrivo)
 let LEC = null;
 const lePt = ev => { const r = $("lecourt").getBoundingClientRect(); return [clamp((ev.clientX - r.left) / r.width * 100, 0, 100), clamp((ev.clientY - r.top) / r.height * 100, 0, 100)]; };
@@ -5369,6 +5469,7 @@ $("leok").onclick = () => {
   else if (e.k === "sub") { e.out = +$("leout").value; e.in = +$("lein").value; if (e.out === e.in) { $("leerr").textContent = "Chi esce e chi entra sono la stessa giocatrice."; return; } }
   else if (e.k === "san") { e.who = $("lewho").value; e.kind = $("lekind").value; if (e.who === "noi") e.n = +$("lesn").value || null; else delete e.n; }
   else if (e.k === "rot") e.d = +$("led").value;
+  else if (e.k === "osub") { e.out = oppNum($("leoout").value); e.in = oppNum($("leoin").value); if (e.out === null || e.in === null || e.out === e.in) { $("leerr").textContent = "Servono due numeri diversi."; return; } }
   if (e.t !== e0.t && e.k === "t" && !orderOk(leIdx, e.t)) return;
   if (e.t !== e0.t) { delete e.est; const d = Math.round((e.t - e0.t) * 100) / 100; svNote = shiftNote(shiftEst(leIdx, d), d); }
   LIVE.ev[leIdx] = e; $("ledlg").close(); SEL = leIdx; seek(e.t); v.pause(); liveChanged();
@@ -5478,7 +5579,27 @@ function fkey(n) {
     addEv({ k: "to", t, who }); return;
   }
   if (n === 9) { const txt = prompt("Nota (legata all'istante " + fmt(t) + "):"); if (txt && txt.trim()) addEv({ k: "note", t, txt: txt.trim() }); }
+  if (n === 10) openOsubDlg();
+  if (n === 11) addEv({ k: "rep", t });                    // ripetizione: anche in mezzo allo scambio
 }
+// cambio avversario: numeri di maglia (le avversarie non hanno rosa); in campo, se c'e' la loro formazione
+function openOsubDlg() {
+  if (!playing()) return;
+  const sc = LR.st.score, key = { set: LR.sets.length, loc: LRF.side === "osp" ? sc[1] : sc[0], osp: LRF.side === "osp" ? sc[0] : sc[1] };
+  const a = oppAtKey(key);
+  $("losubon").innerHTML = a ? "In campo: " + a.court.map(c => '<button class="sm" data-n="' + c.n + '" title="' + ROLE_NAME[c.r] + '">#' + c.n + " " + c.r + "</button>").join(" ") : "";
+  $("losubout").value = ""; $("losubin").value = ""; $("losuberr").textContent = "";
+  $("losubdlg").showModal(); $("losubout").focus();
+}
+$("losubon").onclick = ev => { const b = ev.target.closest("button[data-n]"); if (b) { $("losubout").value = b.dataset.n; $("losubin").focus(); } };
+$("losubno").onclick = () => $("losubdlg").close();
+$("losubok").onclick = () => {
+  const o = oppNum($("losubout").value), n = oppNum($("losubin").value);
+  if (o === null || n === null) { $("losuberr").textContent = "Scrivi il numero di chi esce e di chi entra."; return; }
+  if (o === n) { $("losuberr").textContent = "Chi esce e chi entra sono la stessa."; return; }
+  $("losubdlg").close(); addEv({ k: "osub", t: Math.round(v.currentTime * 100) / 100, out: o, in: n });
+};
+$("losubdlg").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); $("losubok").click(); } });
 // tastiera: true se il tasto e' dello scout
 function svKey(e) {
   if (!svOn) return false;
@@ -5493,7 +5614,7 @@ function svKey(e) {
     // inserimento durante la timbratura: un numero (o un tasto F) comincia un tocco o un evento nuovo, che va PRIMA del
     // tocco in attesa all'istante del video; finito l'inserimento la timbratura riprende dallo stesso tocco
     if (C && k === "Escape") { C = null; INS = null; liveRefresh(); svRender(); return true; }
-    if (!C && (/^[0-9]$/.test(k) || /^F[1-9]$/.test(k)) && !e.ctrlKey && !e.metaKey && !e.altKey && LIVE.ev[STP]) { INS = STP; liveRefresh(); }
+    if (!C && (/^[0-9]$/.test(k) || /^F([1-9]|10)$/.test(k)) && !e.ctrlKey && !e.metaKey && !e.altKey && LIVE.ev[STP]) { INS = STP; liveRefresh(); }
     else if (!C && (k === "Enter" || kl === "n" || k === "Backspace" || k === "Escape")) { e.preventDefault(); INS = null; stampKeyDown(k); return true; }
     else if (!C) {
       if (k === " " || k === "," || k === "." || /^Arrow/.test(k) || e.ctrlKey || e.metaKey) return false;
@@ -5501,7 +5622,7 @@ function svKey(e) {
       return true;
     }
   }
-  if (/^F[1-9]$/.test(k)) { e.preventDefault(); fkey(+k.slice(1)); return true; }
+  if (/^F([1-9]|10)$/.test(k)) { e.preventDefault(); fkey(+k.slice(1)); return true; }
   if (/^F\d+$/.test(k)) { e.preventDefault(); return true; }
   if (k === "Escape") { if (C) C = null; else if (gtrEv()) GTR = null; else if (SEL !== null) SEL = null; else if (INS !== null) { insEnd(); return true; } svRender(); return true; }
   if (k === "Delete") { if (!C && SEL !== null) delEv(SEL); return true; }
@@ -6043,11 +6164,23 @@ function openSetDlg(edit) {
   document.querySelectorAll("input[name=lsserve]").forEach(r => { r.checked = ed !== null ? r.value === (prev.serve ? "1" : "0") : !!prev && n < 5 && r.value === (prev.serve ? "0" : "1"); });
   const left = ed !== null ? prev.left !== false : prev ? !(prev.left !== false) : true;
   document.querySelectorAll("input[name=lsside]").forEach(r => { r.checked = r.value === (left ? "L" : "R"); });
+  // formazione avversaria: quella gia' scritta per questo set, se no quella del set prima
+  const of = (D.opp && D.opp.sets && (D.opp.sets[String(n)] || (ed === null && D.opp.sets[String(n - 1)]))) || {};
+  $("lsoz").innerHTML = '<div class="oppnet">rete</div>' + [4, 3, 2, 5, 6, 1].map(z => '<label>zona ' + z + '<input type="number" min="0" max="99" data-z="' + z + '" value="' + ((of.lu || [])[z - 1] ?? "") + '"></label>').join("");
+  $("lsolib").value = of.lib ?? ""; $("lsolib2").value = of.lib2 ?? "";
+  lsOppSync(); $("lsoset").value = of.setter ?? "";
   $("lserr").textContent = "";
   $("lsok").textContent = ed !== null ? "Salva la correzione" : "Inizia il set";
   lsUpdate();
   $("lsdlg").showModal();
 }
+function lsOppLu() { return [1, 2, 3, 4, 5, 6].map(z => oppNum($("lsoz").querySelector('input[data-z="' + z + '"]').value)); }
+function lsOppSync() {                                     // palleggiatrice avversaria: una delle sei scritte
+  const sel = $("lsoset"), cur = sel.value, lu = lsOppLu().filter(n => n !== null);
+  sel.innerHTML = '<option value="">?</option>' + lu.map(n => '<option value="' + n + '">#' + n + "</option>").join("");
+  sel.value = lu.includes(oppNum(cur)) ? cur : "";
+}
+$("lsoz").oninput = () => lsOppSync();
 $("lszones").onchange = () => lsUpdate();
 $("lslib").onchange = $("lslib2").onchange = () => lsUpdate();
 $("lsset").onchange = () => { lsPairSet = false; lsUpdate(); };
@@ -6060,6 +6193,17 @@ $("lsok").onclick = () => {
     !setter || !lu.includes(setter) ? "La palleggiatrice deve essere tra le sei." : lib && lu.includes(lib) ? "Il libero non puo' essere tra le sei in formazione." :
     lib && (pair.length !== 2 || pair[0] === pair[1]) ? "Scegli le due giocatrici con cui si cambia il libero." : !sv ? "Indica chi batte per primo." : "";
   if (err) { $("lserr").textContent = err; return; }
+  // formazione avversaria del set (D.opp, la stessa della finestra «Formazione avversaria»): tutta vuota = nessuna
+  const setNo = lsEdit !== null ? LIVE.ev.slice(0, lsEdit + 1).filter(e => e.k === "set").length : LR.sets.length + 1;
+  const olu = lsOppLu(), oset = oppNum($("lsoset").value), old = D.opp && D.opp.sets && D.opp.sets[String(setNo)];
+  const of = { lu: olu, setter: oset, lib: oppNum($("lsolib").value), lib2: oppNum($("lsolib2").value), subs: (old && old.subs) || [], serve: sv.value !== "1" };
+  const oerr = olu.every(x => x === null) && oset === null ? "" : oppCheck(setNo, of);
+  if (oerr) { $("lserr").textContent = "Avversarie: " + oerr.replace(/^Set \d+: /, ""); $("lsopp").open = true; return; }
+  const osets = Object.assign({}, (D.opp && D.opp.sets) || {});
+  if (olu.every(x => x === null)) delete osets[String(setNo)]; else osets[String(setNo)] = of;
+  const ochg = JSON.stringify(osets) !== JSON.stringify((D.opp && D.opp.sets) || {});
+  D.opp = Object.keys(osets).length ? { sets: osets } : null;
+  if (ochg) { store.save(); markDirty(true); }
   $("lsdlg").close();
   const ev = { k: "set", t: Math.round(v.currentTime * 100) / 100, lu, setter, serve: sv.value === "1", lib, lib2: lib2 && lib2 !== lib ? lib2 : null, pair: lib ? pair : RU.pair(lu, setter), left: sd.value === "L" };
   if (lsEdit !== null && LIVE.ev[lsEdit] && LIVE.ev[lsEdit].k === "set") { ev.t = LIVE.ev[lsEdit].t; LIVE.ev[lsEdit] = ev; SEL = lsEdit; lsEdit = null; liveChanged(); return; }
@@ -6100,11 +6244,12 @@ $("lsanok").onclick = () => {
 document.addEventListener("keydown", e => {
   if (CAL && e.key === "Escape") { e.preventDefault(); calEnd(false); return; }
   if (MET && e.key === "Escape") { e.preventDefault(); metEnd(); return; }
-  if (POS && e.key === "Escape" && !/INPUT|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); posEnd(false); return; }
+  if (POS && e.key === "Escape" && !/INPUT|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); if (POS.le) { posEnd(POS.pts.length > 0); lePosSync(); } else posEnd(false); return; }
   if (POS && e.key === "Delete" && !/INPUT|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $("vposdel").click(); return; }
   if (svKey(e)) return;
   if ($("ledlg").open && $("ledlg").classList.contains("side")) {          // finestra di lato: restano i tasti del video
     if (e.key === "Escape") { $("ledlg").close(); return; }
+    if ((e.key === "p" || e.key === "P") && $("lepos") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); lePosToggle(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || ![" ", ",", ".", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
   } else if ($("zdlg").open || $("ledlg").open) return;
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox") return;
