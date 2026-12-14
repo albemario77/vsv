@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261214-1118">
+<meta name="vsv-versione" content="20261214-1241">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -437,6 +437,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         <select id="cspeed"><option value="0.25">0,25x</option><option value="0.5">0,5x</option><option value="0.75">0,75x</option><option value="1" selected>1x</option><option value="1.5">1,5x</option><option value="2">2x</option></select>
         <label><input type="checkbox" id="cauto" checked> avanti automatico</label>
         <button id="cfs">Schermo intero</button>
+        <button id="csave" class="vsave" title="Salva il lavoro nel file .json della partita (Ctrl+S)">Salva</button>
         <span class="vtabs"><button id="cback" title="Torna alla revisione">Revisione clip</button><button class="on" tabindex="-1">Vista cinema</button><button id="c2sv">Scout nella pagina</button></span>
       </div>
       <div class="row tagrow" id="ctags" hidden></div>
@@ -482,6 +483,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         Video: <kbd>spazio</kbd> play/pausa &middot; frecce &plusmn;5 s (con <kbd>maiusc</kbd> &plusmn;1 s) &middot; <kbd>,</kbd> <kbd>.</kbd> fotogramma.
         Le lettere sono tutte a sinistra: la mano sinistra sceglie il fondamentale. Nella vista Scout <kbd>F</kbd> e <kbd>Z</kbd> non sono foto e zoom del video.</details>
       <span style="flex:1"></span>
+      <button id="svsave" class="vsave" title="Salva il lavoro nel file .json della partita (Ctrl+S)">Salva</button>
       <span class="vtabs"><button id="svback" title="Torna alla revisione">Revisione clip</button><button id="sv2cine">Vista cinema</button><button class="on" tabindex="-1">Scout nella pagina</button></span>
     </div>
   </div>
@@ -3499,7 +3501,7 @@ let fh = null, dirty = false, lastSave = "";
 // su telefono il salvataggio su file e' disattivato: il browser non fa scegliere la cartella e il file finirebbe nei Download
 const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
   (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 700);
-if (MOBILE) ["save", "saveas"].forEach(id => { $(id).disabled = true; $(id).title = "Su telefono il salvataggio e' disattivato: salva dal computer"; });
+if (MOBILE) ["save", "saveas", "csave", "svsave"].forEach(id => { $(id).disabled = true; $(id).title = "Su telefono il salvataggio e' disattivato: salva dal computer"; });
 function status() {
   if (MOBILE) { $("status").innerHTML = "Salvataggio su file disattivato su telefono &middot; le modifiche restano solo in questa pagina"; return; }
   $("status").innerHTML = (dirty ? '<b style="color:var(--dub)">Modifiche non salvate su file</b>' : "Tutto salvato su file") +
@@ -3508,6 +3510,11 @@ function status() {
 }
 function markDirty(d) {
   dirty = d; status();
+  ["csave", "svsave"].forEach(id => {                                  // cinema e scout: il pulsante Salva dice se c'e' lavoro da salvare
+    const b = $(id); if (!b || MOBILE) return;
+    b.classList.toggle("pri", !!d);
+    b.title = (d ? "Modifiche non salvate: salva" : "Salva") + " il lavoro nel file .json della partita (Ctrl+S)";
+  });
   const a = window.pywebview && window.pywebview.api;             // nell'app: alla chiusura della finestra chiede se c'e' lavoro non salvato
   if (a && a.set_dirty) a.set_dirty(!!d);
 }
@@ -3769,6 +3776,7 @@ async function openFolder() {
 if (window.showDirectoryPicker) $("opendir").hidden = false;
 $("opendir").onclick = openFolder;
 $("save").onclick = () => saveFile(false);
+["csave", "svsave"].forEach(id => $(id).onclick = () => saveFile(false));   // lo stesso Salva nelle viste cinema e scout
 $("appback").onclick = () => {
   if (dirty && !confirm("Ci sono modifiche non salvate. Tornare alle partite e perderle?")) return;
   dirty = false; location.href = "home.html";
