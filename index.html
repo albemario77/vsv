@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261216-1344">
+<meta name="vsv-versione" content="20261216-1656">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4069,7 +4069,6 @@ function gridDraw() {
       }
     }
   }
-  if (POS && H) posDraw(g, H);
   if (CAL) {
     g.setLineDash([]); g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "left"; g.textBaseline = "bottom";
     const all = Object.keys(CAL.p).map(i => [+i, CAL.p[i]]).concat(Object.keys(CAL.n).map(i => [10 + +i, CAL.n[i]]));
@@ -4083,6 +4082,7 @@ function gridDraw() {
     if (sp.length > 1) { g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(...sp[0]); sp.slice(1).forEach(q => g.lineTo(...q)); g.stroke(); }
     marks.forEach((m, i) => { g.fillStyle = m.col; g.strokeStyle = "#000"; g.lineWidth = 2; g.beginPath(); g.arc(sp[i][0], sp[i][1], 7, 0, 7); g.fill(); g.stroke(); });
   }
+  if (POS && H) posDraw(g, H);                                          // posizioni in primo piano sulla traiettoria
   if (MET && MET.b) metDraw(g);
   g.restore();
 }
@@ -5425,14 +5425,6 @@ function leCourt() {
   for (const half of [true, false]) for (let z = 1; z <= 9; z++) { const q = LV.zoneCenter(z, half); s += '<text x="' + sx(q[0]) + '" y="' + (sy(q[1]) + 8) + '" class="czn">' + z + "</text>"; }
   s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "avversarie") + "</text>";
   // punti: cliccati, oppure quelli salvati se la zona non e' cambiata, oppure il centro della zona scelta nel menu
-  // posizioni del tocco sullo stesso campetto: quelle che si stanno segnando (P) o quelle gia' salvate
-  const M = vcMap(), pz = POS && POS.le ? POS.pts : lePosSaved();
-  if (M && pz) pz.forEach((q, k) => {
-    const d = M.toD(q.x, q.y); if (!d || !isFinite(d[0]) || !isFinite(d[1])) return;
-    const X = sx(d[0]), Y = sy(d[1]);
-    s += '<g class="lepd' + (q.s === "a" ? " opp" : "") + (POS && POS.le && POS.sel === k ? " sel" : "") + '" data-k="' + k + '"><circle cx="' + X + '" cy="' + Y + '" r="11"/>' +
-      (q.n !== null && q.n !== undefined ? '<text x="' + X + '" y="' + (Y + 4.5) + '">' + q.n + "</text>" : "") + "</g>";
-  });
   const z0 = $("lez0").value, z1 = $("lez1").value, R = leSk() === "R";
   const p0 = LEC.p0 || (e.p0 && z0 === (e.z0 || "") ? e.p0 : z0 ? LV.zoneCenter(+z0, h0, leSk() === "S" || R) : null);
   const p1 = LEC.p1 || (e.p1 && z1 === (e.z1 || "") ? e.p1 : z1 ? LV.zoneCenter(+z1, !h0) : null);
@@ -5442,6 +5434,14 @@ function leCourt() {
   if (pm) s += '<circle cx="' + sx(pm[0]) + '" cy="' + sy(pm[1]) + '" r="8" class="tpm"/>';
   if (p0) s += '<circle cx="' + sx(p0[0]) + '" cy="' + sy(p0[1]) + '" r="9" class="tp0"/>';
   if (p1) s += '<circle cx="' + sx(p1[0]) + '" cy="' + sy(p1[1]) + '" r="9" class="tp1"/>';
+  // posizioni del tocco sullo stesso campetto: quelle che si stanno segnando (P) o quelle gia' salvate; disegnati per ultimi, in primo piano sulla traiettoria
+  const M = vcMap(), pz = POS && POS.le ? POS.pts : lePosSaved();
+  if (M && pz) pz.forEach((q, k) => {
+    const d = M.toD(q.x, q.y); if (!d || !isFinite(d[0]) || !isFinite(d[1])) return;
+    const X = sx(d[0]), Y = sy(d[1]);
+    s += '<g class="lepd' + (q.s === "a" ? " opp" : "") + (POS && POS.le && POS.sel === k ? " sel" : "") + '" data-k="' + k + '"><circle cx="' + X + '" cy="' + Y + '" r="11"/>' +
+      (q.n !== null && q.n !== undefined ? '<text x="' + X + '" y="' + (Y + 4.5) + '">' + q.n + "</text>" : "") + "</g>";
+  });
   c.innerHTML = s;
   LEC.shown = [[p0, "p0"], [pm, "pm"], [p1, "p1"]];
   const ap = "AP".includes(leSk());
