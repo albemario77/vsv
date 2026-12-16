@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261214-1537">
+<meta name="vsv-versione" content="20261216-1244">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4393,7 +4393,19 @@ function posClick(q, shift) {
   POS.sel = POS.pts.length - 1;
   posRender(); gridDraw();
 }
+// scout della pagina: le sei davvero in campo in quel tocco (regole della rotazione, libero al posto di chi sostituisce)
+function posCourtLive(found) {
+  const p = found && found.p; if (!p || !SCOUT || !SCOUT.live || !LIVE) return null;
+  const ei = found.g ? p.ei : found.t ? found.t.ev : null;
+  if (typeof ei !== "number" || !LIVE.ev[ei]) return null;
+  try {
+    const r = LV.replay(Object.assign({}, LIVE, { ev: LIVE.ev.slice(0, ei) })), st = r.rs || r.st;
+    const c = st ? ScoutLib.Rules.court(st).filter(n => n !== null && n !== undefined) : [];
+    return c.length ? c : null;
+  } catch (e) { return null; }
+}
 function posLineup(found) {                                // giocatrici in campo nel punto (con i liberi della pagina)
+  const live = posCourtLive(found); if (live) return live;
   const p = found && found.p; if (!p) return [];
   const out = (p.lineup || []).filter(n => n !== null && n !== undefined);
   const se = LIVE ? LIVE.ev.filter(e => e.k === "set")[(+p.set || 1) - 1] : null;
