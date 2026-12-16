@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261216-1244">
+<meta name="vsv-versione" content="20261216-1344">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -66,6 +66,7 @@ video{max-height:26vh;max-width:100%;background:#000;border-radius:6px}
 #vcal[hidden]{display:none}
 #vmet[hidden]{display:none}
 #vpos{position:fixed;right:8px;top:56px;width:480px;max-width:calc(100vw - 16px);max-height:calc(100vh - 70px);overflow:auto;z-index:30;background:rgba(18,19,21,.96);color:#eee;border:1px solid #444;border-radius:8px;padding:10px;font-size:14px;display:flex;flex-direction:column;gap:7px}
+#ledlg #vposcourt{display:none}#lecourt .lepd circle{fill:#f0c419;stroke:#000;stroke-width:2;cursor:pointer}#lecourt .lepd.opp circle{fill:#e5534b}#lecourt .lepd.sel circle{stroke:#fff;stroke-width:4}#lecourt .lepd text{font-size:13px;font-weight:700;text-anchor:middle;pointer-events:none;fill:#000}
 #ledlg #vpos{position:static;width:auto;max-width:none;max-height:none;overflow:visible}#vpos[hidden]{display:none}#vpos .mut{color:#aaa;margin:0;font-size:13px}#vpos .vposhd{display:flex;gap:6px;align-items:center}#vpos .vposhd #vposno{margin-left:auto}
 #vposcourt svg{width:100%;display:block;border-radius:4px}#vposlu{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposlu button.on{opacity:.45}#vposopp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#vposopp button.on{opacity:.45}#vposopp button[data-on]{border-color:#e5534b}
 #vpos .vposrow{display:flex;gap:6px;align-items:center}#vpos select{flex:1;min-width:0}#vcal b,#vmet b{color:#ffe14d}#vmet input{width:4.5em}
@@ -4379,7 +4380,7 @@ function posEnd(save) {
   }
   POS = null; $("vpos").hidden = true; $("vgpos").classList.remove("pri"); gridDraw();
   if ($("vpos").parentNode !== document.body) document.body.appendChild($("vpos"));   // era dentro la finestra del tocco: torna al suo posto
-  if ($("lecr")) $("lecr").hidden = false;
+  if (LEC && $("lecourt")) leCourt();
   if ($("lepos")) lePosSync();
   if (save) { renderRows(); renderCine(); }
   if (save && typeof posShow === "function" && $("posdlg") && $("posdlg").open) posShow();
@@ -4417,6 +4418,7 @@ function posRender() {
   const us = POS.us = posUs(POS.pts, POS.t), found = posFound(POS.touch);
   $("vpost").textContent = fmt(POS.t) + (POS.edit !== null ? " · correzione" : "");
   $("vposrm").hidden = POS.edit === null;
+  if (POS.le && LEC && $("lecourt")) leCourt();
   $("vposcourt").innerHTML = PosLib.courtSvg([{ us, pts: POS.pts, touch: POS.touch, trk: POSV.noTrk ? null : posTrk(found) }], { sel: POS.sel === null ? null : { i: 0, k: POS.sel }, oppLabel: posOppLabel, usRole: posUsRole, labOut: true });
   const used = new Set(POS.pts.filter(p => p.s === "n").map(p => p.n)), lu = posLineup(found), rm = usRoleMap(found);
   $("vposlu").innerHTML = lu.length ? '<span class="mut">In campo</span>' + lu.map(n => '<button class="sm' + (used.has(n) ? " on" : "") + '" data-n="' + n + '" title="' + esc((pname(n) || "") + (rm[n] ? " · " + ROLE_NAME[rm[n]] : "")) + '">' + n + (rm[n] ? " " + rm[n] : "") + "</button>").join("")
@@ -5327,6 +5329,8 @@ function openEvDlg(i) {
     c.onpointerdown = ev => { ev.preventDefault(); LEC.down = lePt(ev); };
     c.onpointerup = ev => {
       if (!LEC.down) return;
+      const gk = POS && POS.le && ev.target.closest && ev.target.closest("g.lepd");
+      if (gk) { LEC.down = null; const k = +gk.dataset.k; POS.sel = POS.sel === k ? null : k; posRender(); gridDraw(); return; }   // pallino: scelto
       const p = lePt(ev), d = LEC.down; LEC.down = null;
       if (Math.hypot(p[0] - d[0], (p[1] - d[1]) * 4 / 7) > 4) { leSetPt(0, d); leSetPt(1, p); LEC.next = 0; }   // trascinamento = partenza e arrivo
       else leClick(p);
@@ -5349,6 +5353,11 @@ function openEvDlg(i) {
 // posizioni nella finestra di lato: i clic sul video segnano i piedi (Maiusc+clic = avversaria) invece della traiettoria.
 // La posizione e' legata a questo tocco e prende il fotogramma del primo clic; il video si muove come sempre
 // (spazio, virgola, punto, frecce). Si salva da sola tornando alla traiettoria o chiudendo la finestra.
+function lePosSaved() {                                   // posizione gia' salvata per il tocco della finestra
+  const key = leTouchKey(leIdx); if (!key) return null;
+  const s = (D.positions || []).find(x => x.touch && x.touch.i === key.i && String(x.touch.set) === String(key.set) && x.touch.loc === key.loc && x.touch.osp === key.osp);
+  return s ? s.pts : null;
+}
 function leTouchKey(i) {
   if (!SCOUT || !SCOUT.live || !LIVE || !LIVE.ev[i]) return null;
   for (const p of SCOUT.points) {
@@ -5363,7 +5372,7 @@ function lePosSync() {
   const on = !!(POS && POS.le);
   b.classList.toggle("pri", on);
   b.textContent = on ? "Torna alla traiettoria (P)" : "Posizioni (P)";
-  $("leposh").textContent = on ? "Clic sul video: piedi delle nostre, Maiusc+clic avversarie. Il fotogramma e' quello del primo clic." : "Segna le posizioni delle giocatrici per questo tocco.";
+  $("leposh").textContent = on ? "Clic sul video: piedi delle nostre, Maiusc+clic avversarie. Clic su un pallino del campetto per sceglierlo e dargli il numero. Il fotogramma e' quello del primo clic." : "Segna le posizioni delle giocatrici per questo tocco.";
 }
 function lePosToggle() {
   if (POS && POS.le) { posEnd(POS.pts.length > 0); lePosSync(); return; }
@@ -5374,8 +5383,7 @@ function lePosToggle() {
   if (!POS) return;
   POS.le = true;
   if (ex < 0 && key) POS.touch = key;
-  $("leposr").after($("vpos"));                            // dentro la finestra (di lato coprirebbe il riquadro), al posto del campetto della traiettoria
-  if ($("lecr")) $("lecr").hidden = true;
+  $("leposr").after($("vpos"));                            // dentro la finestra (di lato coprirebbe il riquadro); i pallini vanno sul campetto della traiettoria
   posRender(); gridDraw(); lePosSync();
 }
 function leClick(p) {
@@ -5417,6 +5425,14 @@ function leCourt() {
   for (const half of [true, false]) for (let z = 1; z <= 9; z++) { const q = LV.zoneCenter(z, half); s += '<text x="' + sx(q[0]) + '" y="' + (sy(q[1]) + 8) + '" class="czn">' + z + "</text>"; }
   s += '<text x="' + (left ? 14 : 610) + '" y="26" class="clab">noi</text><text x="' + (left ? 610 : 14) + '" y="26" class="clab">' + esc((LIVE && LIVE.them) || "avversarie") + "</text>";
   // punti: cliccati, oppure quelli salvati se la zona non e' cambiata, oppure il centro della zona scelta nel menu
+  // posizioni del tocco sullo stesso campetto: quelle che si stanno segnando (P) o quelle gia' salvate
+  const M = vcMap(), pz = POS && POS.le ? POS.pts : lePosSaved();
+  if (M && pz) pz.forEach((q, k) => {
+    const d = M.toD(q.x, q.y); if (!d || !isFinite(d[0]) || !isFinite(d[1])) return;
+    const X = sx(d[0]), Y = sy(d[1]);
+    s += '<g class="lepd' + (q.s === "a" ? " opp" : "") + (POS && POS.le && POS.sel === k ? " sel" : "") + '" data-k="' + k + '"><circle cx="' + X + '" cy="' + Y + '" r="11"/>' +
+      (q.n !== null && q.n !== undefined ? '<text x="' + X + '" y="' + (Y + 4.5) + '">' + q.n + "</text>" : "") + "</g>";
+  });
   const z0 = $("lez0").value, z1 = $("lez1").value, R = leSk() === "R";
   const p0 = LEC.p0 || (e.p0 && z0 === (e.z0 || "") ? e.p0 : z0 ? LV.zoneCenter(+z0, h0, leSk() === "S" || R) : null);
   const p1 = LEC.p1 || (e.p1 && z1 === (e.z1 || "") ? e.p1 : z1 ? LV.zoneCenter(+z1, !h0) : null);
