@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261216-1656">
+<meta name="vsv-versione" content="20261219-1244">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -537,7 +537,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
   <div class="row"><label>Palleggiatrice <select id="lsset"></select></label><label>Libero <select id="lslib"></select></label><label>Secondo libero <select id="lslib2"></select></label></div>
   <div class="row"><span>Il libero si cambia con</span><select id="lsp1"></select><span>e</span><select id="lsp2"></select><span class="mut" id="lspair"></span></div>
   <div class="row">Batte per primo: <label><input type="radio" name="lsserve" value="1"> noi</label><label><input type="radio" name="lsserve" value="0"> loro</label></div>
-  <div class="row">Nel video giochiamo: <label><input type="radio" name="lsside" value="L"> a sinistra</label><label><input type="radio" name="lsside" value="R"> a destra</label> <span class="mut">(telecamera dietro un fondo: a sinistra = metà vicina)</span></div>
+  <div class="row">Nel video giochiamo: <label><input type="radio" name="lsside" value="L"> <span id="lssideL">a sinistra</span></label><label><input type="radio" name="lsside" value="R"> <span id="lssideR">a destra</span></label> <span class="mut" id="lssideh">(telecamera dietro un fondo: a sinistra = metà vicina)</span></div>
   <details id="lsopp" open><summary>Formazione avversaria <span class="mut">(facoltativa: loro rotazione e ruoli nelle posizioni)</span></summary>
     <p class="mut">Numeri di maglia per zona, visti dalla loro parte (rete in alto, zona 1 = chi batte). I cambi si segnano nello scout (Cambio avversario).</p>
     <div class="oppc" id="lsoz"></div>
@@ -6184,6 +6184,23 @@ function lsUpdate() {
 // edit = indice di una riga "inizio set" gia' inserita: la finestra si apre con i suoi valori e OK la sostituisce
 // (tutto cio' che segue si ricalcola); senza edit si imposta il set successivo
 let lsEdit = null;
+// lato nella finestra del set: con il campo segnato si dice quale meta' del video va a sinistra nel campetto, come la
+// mappa la calibrazione (con la telecamera di sbieco «a sinistra = meta' vicina» puo' non valere). Rete di traverso
+// nell'immagine: meta' vicina e lontana; rete in verticale: sinistra e destra del video
+function lsSideText() {
+  let L = "a sinistra", R = "a destra", h = "(telecamera dietro un fondo: a sinistra = metà vicina)";
+  const M = vcMap();
+  if (M) {
+    const at = d => { const w = M.fromD(d, 50); return hApply(M.H, w[0], w[1]); }, a = at(25), b = at(75), n0 = hApply(M.H, 9, 0), n1 = hApply(M.H, 9, 9);
+    if (a && b && n0 && n1) {
+      const across = Math.abs(n1[0] - n0[0]) >= Math.abs(n1[1] - n0[1]);
+      const w = across ? (a[1] > b[1] ? ["nella metà vicina alla telecamera", "nella metà lontana"] : ["nella metà lontana", "nella metà vicina alla telecamera"])
+        : (a[0] < b[0] ? ["a sinistra nel video", "a destra nel video"] : ["a destra nel video", "a sinistra nel video"]);
+      L = w[0] + " (a sinistra nel campetto)"; R = w[1] + " (a destra nel campetto)"; h = "(dal campo segnato sul video)";
+    }
+  }
+  $("lssideL").textContent = L; $("lssideR").textContent = R; $("lssideh").textContent = h;
+}
 function openSetDlg(edit) {
   const ed = Number.isInteger(edit) && LIVE && LIVE.ev[edit] && LIVE.ev[edit].k === "set" ? edit : null;
   if (!LIVE || !LR || (ed === null && LR.phase !== "setup")) return;
@@ -6204,6 +6221,7 @@ function openSetDlg(edit) {
   document.querySelectorAll("input[name=lsserve]").forEach(r => { r.checked = ed !== null ? r.value === (prev.serve ? "1" : "0") : !!prev && n < 5 && r.value === (prev.serve ? "0" : "1"); });
   const left = ed !== null ? prev.left !== false : prev ? !(prev.left !== false) : true;
   document.querySelectorAll("input[name=lsside]").forEach(r => { r.checked = r.value === (left ? "L" : "R"); });
+  lsSideText();
   // formazione avversaria: quella gia' scritta per questo set, se no quella del set prima
   const of = (D.opp && D.opp.sets && (D.opp.sets[String(n)] || (ed === null && D.opp.sets[String(n - 1)]))) || {};
   $("lsoz").innerHTML = '<div class="oppnet">rete</div>' + [4, 3, 2, 5, 6, 1].map(z => '<label>zona ' + z + '<input type="number" min="0" max="99" data-z="' + z + '" value="' + ((of.lu || [])[z - 1] ?? "") + '"></label>').join("");
