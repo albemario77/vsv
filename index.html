@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261219-1307">
+<meta name="vsv-versione" content="20261220-1847">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -479,7 +479,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
         oppure <kbd>1</kbd>-<kbd>6</kbd>. Esempio: <kbd>12</kbd> <kbd>A</kbd> <kbd>4</kbd> <kbd>6</kbd> <kbd>#</kbd>.<br>
         Con il campo segnato sul video (Griglia &rarr; Segna il campo) partenza e arrivo si cliccano anche sul video, a terra (piedi o punto di caduta); <kbd>Maiusc</kbd>+clic sul video = muro.<br>
         <kbd>Backspace</kbd> annulla (dentro un tocco: l'ultimo tasto) &middot; <kbd>Esc</kbd> abbandona il tocco &middot; <kbd>F1</kbd>/<kbd>F2</kbd> nostro ER/PT &middot;
-        <kbd>F3</kbd>/<kbd>F4</kbd> ER/PT avversario &middot; <kbd>F5</kbd>/<kbd>F6</kbd> time-out nostro/avversario &middot; <kbd>F7</kbd> provvedimento &middot; <kbd>F8</kbd> cambio &middot; <kbd>F9</kbd> nota &middot; <kbd>F10</kbd> cambio avversario &middot; Ripetizione: l'azione si rigioca, lo scambio non conta.<br>
+        <kbd>F3</kbd>/<kbd>F4</kbd> ER/PT avversario &middot; <kbd>F5</kbd>/<kbd>F6</kbd> time-out nostro/avversario &middot; <kbd>F7</kbd> provvedimento &middot; <kbd>F8</kbd> cambio &middot; <kbd>F9</kbd> nota &middot; <kbd>F10</kbd> cambio avversario &middot; Ripetizione: l'azione si rigioca, lo scambio non conta &middot; Tabellone: punteggio allineato a quello del tabellone (solo i numeri).<br>
         Correzione: clic su una riga dell'elenco per selezionarla, poi Modifica, Elimina (<kbd>Canc</kbd>), Inserisci prima, All'istante del video; <kbd>Esc</kbd> toglie la selezione o chiude l'inserimento.<br>
         Video: <kbd>spazio</kbd> play/pausa &middot; frecce &plusmn;5 s (con <kbd>maiusc</kbd> &plusmn;1 s) &middot; <kbd>,</kbd> <kbd>.</kbd> fotogramma.
         Le lettere sono tutte a sinistra: la mano sinistra sceglie il fondamentale. Nella vista Scout <kbd>F</kbd> e <kbd>Z</kbd> non sono foto e zoom del video.</details>
@@ -507,6 +507,7 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
       <button data-f="9">Nota <kbd>F9</kbd></button>
       <button data-f="10" title="Cambio delle avversarie: numero di chi esce e di chi entra (serve alla loro formazione nelle posizioni)">Cambio avv. <kbd>F10</kbd></button>
       <button data-f="11" title="L'arbitro fa ripetere l'azione: i tocchi di questo scambio non contano, punteggio e battuta restano">Ripetizione</button>
+      <button data-f="12" title="Il segnapunti ha sbagliato o si e' dimenticato un punto: scrivi il punteggio del tabellone. Cambiano solo i numeri, battuta e rotazione restano">Tabellone</button>
       <button id="svrotb" title="Rotazione indietro (correzione a mano)">&#8634;</button>
       <button id="svrotf" title="Rotazione avanti (correzione a mano)">&#8635;</button>
       <button id="svundo" title="Annulla l'ultimo inserimento">Annulla <kbd>&#9003;</kbd></button>
@@ -551,6 +552,13 @@ body.mob > *:not(#mob):not(dialog){display:none!important}
   <div class="row"><label>Esce <select id="lsubout"></select></label><label>Entra <select id="lsubin"></select></label></div>
   <p class="mut">Per cambiare il libero scegli il libero che esce e quello che entra. Chi entra prende il posto, il ruolo e la coppia del libero di chi esce.</p>
   <div class="row"><button class="pri" id="lsubok">Conferma</button><button id="lsubno">Annulla</button></div>
+</dialog>
+<dialog id="lscdlg">
+  <h3>Allinea al tabellone</h3>
+  <p class="mut">Scrivi il punteggio che segna il tabellone. Cambiano solo i numeri: battuta e rotazione restano quelle del gioco.</p>
+  <div class="row"><label><span id="lscnoil">Noi</span> <input type="number" min="0" max="99" id="lscnoi" style="width:5em"></label><label><span id="lscloril">Avversarie</span> <input type="number" min="0" max="99" id="lscloro" style="width:5em"></label></div>
+  <p class="bad" id="lscerr"></p>
+  <div class="row"><button class="pri" id="lscok">Conferma</button><button id="lscno">Annulla</button></div>
 </dialog>
 <dialog id="losubdlg">
   <h2>Cambio avversario</h2>
@@ -1126,6 +1134,9 @@ const ScoutLib = (function () {
         if ((m = c.match(/^([*a])T/))) ev.push("time-out " + who(m[1]));
         else if ((m = c.match(/^([*a])c(\d+):(\d+)/))) ev.push("cambio " + who(m[1]) + ": esce #" + Number(m[2]) + ", entra #" + Number(m[3]));
         else if ((m = c.match(/^([*a])P(\d+)/))) ev.push("nuovo palleggiatore " + who(m[1]) + ": #" + Number(m[2]));
+        else if ((m = c.match(/^>tabellone (\d+)-(\d+)/))) {                         // punteggio allineato al tabellone (pagina)
+          loc = Number(m[1]); osp = Number(m[2]); ev.push("punteggio allineato al tabellone: locali " + loc + " - ospiti " + osp);
+        }
         else if (c[0] === ">") ev.push("nota: " + c.replace(/^>+/, ""));
         else { odd.push(c); x.odd++; continue; }
         evr.push(keep(k, { c, tm: f[7], rot: f[rotAt], lu: luOf(f) }));
@@ -1698,6 +1709,10 @@ const ScoutLib = (function () {
         st = Object.assign({}, st, { lu: e.lu.slice(), setter: e.setter, pair: (e.pair || []).slice(), lib: e.lib ?? null, lib2: e.lib2 ?? null });
         cfgNext = cfgOf(st, "before");
         ev.push("formazione corretta a mano: palleggiatrice in P" + Rules.rot(st));
+      } else if (e.k === "sc") {                                          // punteggio allineato al tabellone: solo i numeri
+        st = Object.assign({}, st, { score: [Math.max(0, Number(e.noi) || 0), Math.max(0, Number(e.loro) || 0)] });
+        const sc = score(st);
+        evRow(">tabellone " + sc.loc + "-" + sc.osp); ev.push("punteggio allineato al tabellone: locali " + sc.loc + " - ospiti " + sc.osp);
       } else if (e.k === "rot") {
         const lu = e.d < 0 ? st.lu.slice(5).concat(st.lu.slice(0, 5)) : st.lu.slice(1).concat(st.lu.slice(0, 1));
         st = Object.assign({}, st, { lu }); cfgNext = cfgOf(st, "before");
@@ -1844,6 +1859,10 @@ const ScoutLib = (function () {
           continue;
         }
         if (/^[*a]T/.test(e.c)) doc.ev.push({ k: "to", t: T(-1, e.tm), who: (e.c[0] === "*") === (mine === "loc") ? "noi" : "loro" });
+        else if (/^>tabellone \d+-\d+/.test(e.c)) {                         // punteggio allineato al tabellone
+          const m = e.c.match(/^>tabellone (\d+)-(\d+)/), l = +m[1], o = +m[2];
+          doc.ev.push({ k: "sc", t: T(-1, e.tm), noi: mine === "loc" ? l : o, loro: mine === "loc" ? o : l });
+        }
         else if (e.c[0] === ">") doc.ev.push({ k: "note", t: T(-1, e.tm), txt: e.c.slice(1) });
       }
       const fix = before[qi];
@@ -5117,6 +5136,7 @@ function evText(e) {
   if (e.k === "sub") return "cambio: esce #" + e.out + ", entra #" + e.in;
   if (e.k === "osub") return "cambio avversario: esce #" + e.out + ", entra #" + e.in;
   if (e.k === "rep") return "ripetizione dell'azione";
+  if (e.k === "sc") return "punteggio allineato al tabellone: noi " + e.noi + ", avversarie " + e.loro;
   if (e.k === "to") return "time-out " + (e.who === "noi" ? "nostro" : "avversario");
   if (e.k === "san") return "provvedimento: " + LV.SAN[e.kind] + " (" + (e.who === "noi" ? "#" + e.n : e.who === "panchina" ? "panchina" : "avversari") + ")";
   if (e.k === "note") return "nota: " + e.txt;
@@ -5313,6 +5333,7 @@ function openEvDlg(i) {
   else if (e.k === "san") x = '<div class="row"><label>A chi <select id="lewho">' + optList([["noi", "nostra giocatrice"], ["panchina", "nostra panchina"], ["loro", "avversari"]], e.who) + "</select></label>" +
       '<select id="lesn">' + rOpt(ros, e.n, "—") + '</select><label>Quale <select id="lekind">' + optList(Object.keys(LV.SAN).map(k => [k, LV.SAN[k]]), e.kind) + "</select></label></div>";
   else if (e.k === "osub") x = '<div class="row"><label>Esce # <input type="number" min="0" max="99" id="leoout" style="width:5em" value="' + e.out + '"></label><label>Entra # <input type="number" min="0" max="99" id="leoin" style="width:5em" value="' + e.in + '"></label></div>';
+  else if (e.k === "sc") x = '<div class="row"><label>Noi <input type="number" min="0" max="99" id="lescnoi" style="width:5em" value="' + e.noi + '"></label><label>Avversarie <input type="number" min="0" max="99" id="lescloro" style="width:5em" value="' + e.loro + '"></label></div>';
   else if (e.k === "rot") x = '<div class="row"><label>Correzione <select id="led">' + optList([["1", "rotazione avanti"], ["-1", "rotazione indietro"]], e.d) + "</select></label></div>";
   else if (e.k === "set") x = '<p class="mut">Della riga d\'inizio set qui si cambia solo l\'istante. Per la formazione usa i cambi o la correzione della rotazione; per rifarla da capo elimina l\'inizio del set e reimpostalo.</p>';
   $("lebody").innerHTML = x;
@@ -5509,6 +5530,7 @@ $("leok").onclick = () => {
   else if (e.k === "sub") { e.out = +$("leout").value; e.in = +$("lein").value; if (e.out === e.in) { $("leerr").textContent = "Chi esce e chi entra sono la stessa giocatrice."; return; } }
   else if (e.k === "san") { e.who = $("lewho").value; e.kind = $("lekind").value; if (e.who === "noi") e.n = +$("lesn").value || null; else delete e.n; }
   else if (e.k === "rot") e.d = +$("led").value;
+  else if (e.k === "sc") { e.noi = scNum($("lescnoi").value); e.loro = scNum($("lescloro").value); if (e.noi === null || e.loro === null) { $("leerr").textContent = "Scrivi i due punteggi del tabellone."; return; } }
   else if (e.k === "osub") { e.out = oppNum($("leoout").value); e.in = oppNum($("leoin").value); if (e.out === null || e.in === null || e.out === e.in) { $("leerr").textContent = "Servono due numeri diversi."; return; } }
   if (e.t !== e0.t && e.k === "t" && !orderOk(leIdx, e.t)) return;
   if (e.t !== e0.t) { delete e.est; const d = Math.round((e.t - e0.t) * 100) / 100; svNote = shiftNote(shiftEst(leIdx, d), d); }
@@ -5620,8 +5642,26 @@ function fkey(n) {
   }
   if (n === 9) { const txt = prompt("Nota (legata all'istante " + fmt(t) + "):"); if (txt && txt.trim()) addEv({ k: "note", t, txt: txt.trim() }); }
   if (n === 10) openOsubDlg();
-  if (n === 11) addEv({ k: "rep", t });                    // ripetizione: anche in mezzo allo scambio
+  if (n === 11) addEv({ k: "rep", t });
+  if (n === 12) openScDlg();                    // ripetizione: anche in mezzo allo scambio
 }
+// punteggio allineato al tabellone (errore o dimenticanza del segnapunti): solo i numeri, battuta e rotazione restano
+function openScDlg() {
+  if (!playing()) return;
+  const sc = LR.st.score;
+  $("lscnoil").textContent = ((LIVE.us || "").trim() || "Noi"); $("lscloril").textContent = ((LIVE.them || "").trim() || "Avversarie");
+  $("lscnoi").value = sc[0]; $("lscloro").value = sc[1]; $("lscerr").textContent = "";
+  $("lscdlg").showModal(); $("lscnoi").select();
+}
+const scNum = x => (/^\d{1,2}$/.test(String(x).trim()) ? Number(x) : null);
+$("lscno").onclick = () => $("lscdlg").close();
+$("lscok").onclick = () => {
+  const a = scNum($("lscnoi").value), b = scNum($("lscloro").value);
+  if (a === null || b === null) { $("lscerr").textContent = "Scrivi i due punteggi del tabellone."; return; }
+  if (a === LR.st.score[0] && b === LR.st.score[1]) { $("lscerr").textContent = "Il punteggio e' gia' questo."; return; }
+  $("lscdlg").close(); addEv({ k: "sc", t: Math.round(v.currentTime * 100) / 100, noi: a, loro: b });
+};
+$("lscdlg").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); $("lscok").click(); } });
 // cambio avversario: numeri di maglia (le avversarie non hanno rosa); in campo, se c'e' la loro formazione
 function openOsubDlg() {
   if (!playing()) return;
