@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261221-0928">
+<meta name="vsv-versione" content="20261221-0943">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -1112,7 +1112,7 @@ const ScoutLib = (function () {
     const touchList = [], plist = [];
     const who = pre => (pre === "*" ? "dei locali" : "degli ospiti");
     const odd = [];                                                   // codici che non so leggere: si segnalano, non si perdono in silenzio
-    let set = null, loc = 0, osp = 0, id = 1, gen = [], cur = [], ev = [], evr = [];   // gen, cur, ev = eventi generici, tocchi ed eventi (cambi, time-out) del punto in corso
+    let set = null, loc = 0, osp = 0, id = 1, gen = [], cur = [], ev = [], evr = [], scFix = false;   // gen, cur, ev = eventi generici, tocchi ed eventi (cambi, time-out) del punto in corso
     const keep = (k, o) => { if (cfgAt.has(k)) { o.cfg = cfgAt.get(k); cfgAt.delete(k); } return o; };
     const luOf = f => f.slice(mine === "*" ? 14 : 20, (mine === "*" ? 14 : 20) + 6).map(v => (v === "" ? null : Number(v)));
     for (let k = 0; k < rows.length; k++) {
@@ -1135,7 +1135,7 @@ const ScoutLib = (function () {
         else if ((m = c.match(/^([*a])c(\d+):(\d+)/))) ev.push("cambio " + who(m[1]) + ": esce #" + Number(m[2]) + ", entra #" + Number(m[3]));
         else if ((m = c.match(/^([*a])P(\d+)/))) ev.push("nuovo palleggiatore " + who(m[1]) + ": #" + Number(m[2]));
         else if ((m = c.match(/^>tabellone (\d+)-(\d+)/))) {                         // punteggio allineato al tabellone (pagina)
-          loc = Number(m[1]); osp = Number(m[2]); ev.push("punteggio allineato al tabellone: locali " + loc + " - ospiti " + osp);
+          loc = Number(m[1]); osp = Number(m[2]); scFix = true; ev.push("punteggio allineato al tabellone: locali " + loc + " - ospiti " + osp);
         }
         else if (c[0] === ">") ev.push("nota: " + c.replace(/^>+/, ""));
         else { odd.push(c); x.odd++; continue; }
@@ -1161,9 +1161,10 @@ const ScoutLib = (function () {
         for (const t of cur) if (t.lu && q.lu && t.lu.join() === q.lu.join()) delete t.lu;
         if (ev.length) q.ev = ev;
         if (evr.length) q.evr = evr;
+        if (scFix) q.sc = true;
         plist.push(q);
         touchList.push(...cur);
-        loc = nl; osp = no; gen = []; cur = []; ev = []; evr = [];
+        loc = nl; osp = no; gen = []; cur = []; ev = []; evr = []; scFix = false;
         continue;
       }
       if (g) {
@@ -1199,7 +1200,7 @@ const ScoutLib = (function () {
     const side = /^\s*ospiti/i.test(team || "") ? "osp" : "loc";
     const issues = (extraIssues || []).slice();
     const points = plist.map(q => ({ set: q.set, n: q.loc + q.osp + 1, loc: q.loc, osp: q.osp, touches: [], missing: true, winner: q.w,
-      gen: q.gen || null, rot: q.rot || "", lineup: q.lu || null, events: q.ev || null }));
+      gen: q.gen || null, rot: q.rot || "", lineup: q.lu || null, events: q.ev || null, sc: q.sc || undefined }));
     plist.forEach((q, i) => {                                       // scout fatto nella pagina: istante ed evento che chiudono il
       if (typeof q.t === "number") points[i].t = q.t;               // punto, etichette dell'evento generico
       if (typeof q.ei === "number") points[i].ei = q.ei;
@@ -1597,7 +1598,7 @@ const ScoutLib = (function () {
     const x = { raw: {}, starts: {}, ends: {}, odd: 0 };
     const out = { side, team: (home ? "Locali: " : "Ospiti: ") + (doc.us || "").trim(), touchList: [], plist: [], sets: [], issues: [],
       st: null, rs: null, rally: [], osubs: [], phase: "setup", setsWon: [0, 0], to: { noi: 0, loro: 0 }, bt: {}, played: {}, x, last: null };
-    let st = null, set = 0, rally = [], ev = [], evr = [], cfgNext = null, id = 1, rs = null, blkAt = -1;   // blkAt: indice dell'ultimo attacco murato che ha chiuso il punto
+    let st = null, set = 0, rally = [], ev = [], evr = [], cfgNext = null, id = 1, rs = null, blkAt = -1, scFix = false;   // scFix: tabellone prima del punto   // blkAt: indice dell'ultimo attacco murato che ha chiuso il punto
     const tmOf = t => clockOf(doc.clock || doc.time, t);              // orario delle righe: ora d'inizio + istante del video
     const score = s => (side === "loc" ? { loc: s.score[0], osp: s.score[1] } : { loc: s.score[1], osp: s.score[0] });
     const cfgOf = (s, kind) => kind + ";" + mine + ";fiveOne;p" + Rules.rot(s) + ";p" + Rules.rot(s) + ";" + s.lu.join(";") + ";" +
@@ -1612,9 +1613,10 @@ const ScoutLib = (function () {
         rot: "P" + Rules.rot(bare ? after : s0), lu: (bare ? after : s0).lu.slice(), tm: tmOf(t), gens, t, t0: rally.length ? rally[0].t : t, ei: i };   // ei = evento che chiude il punto
       if (ev.length) q.ev = ev;
       if (evr.length) q.evr = evr;
+      if (scFix) q.sc = true;                                         // punteggio saltato apposta (tabellone)
       out.plist.push(q);
       out.touchList.push(...rally);
-      st = after; rally = []; ev = []; evr = []; rs = null;
+      st = after; rally = []; ev = []; evr = []; rs = null; scFix = false;
       if (st.over) {
         const w = st.score[0] > st.score[1];
         if (w) out.setsWon[side === "loc" ? 0 : 1]++; else out.setsWon[side === "loc" ? 1 : 0]++;
@@ -1711,6 +1713,8 @@ const ScoutLib = (function () {
         ev.push("formazione corretta a mano: palleggiatrice in P" + Rules.rot(st));
       } else if (e.k === "sc") {                                          // punteggio allineato al tabellone: solo i numeri
         st = Object.assign({}, st, { score: [Math.max(0, Number(e.noi) || 0), Math.max(0, Number(e.loro) || 0)] });
+        if (rs) rs = Object.assign({}, rs, { score: st.score.slice() });   // a meta' scambio vale per lo scambio in corso
+        scFix = true;
         const sc = score(st);
         evRow(">tabellone " + sc.loc + "-" + sc.osp); ev.push("punteggio allineato al tabellone: locali " + sc.loc + " - ospiti " + sc.osp);
       } else if (e.k === "rot") {
@@ -2220,6 +2224,7 @@ const PosLib = (() => {
     try { st = Rules.start({ set: +key.set, lu: f.lu, setter: f.setter, serve, lib: f.lib ?? null, lib2: f.lib2 ?? null }); } catch (e) { return null; }
     let L = 0, O = 0;
     for (const p of ps) {
+      if (p.sc) { L = p.loc; O = p.osp; }                                // punteggio allineato al tabellone: salto voluto
       if (p.loc !== L || p.osp !== O) return null;                       // punteggio con buchi
       try { for (const c of f.subs || []) if (c.loc === p.loc && c.osp === p.osp) st = Rules.sub(st, c.out, c.inn); } catch (e) { return null; }
       if (p.loc === key.loc && p.osp === key.osp) {
