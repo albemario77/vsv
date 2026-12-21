@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261221-0828">
+<meta name="vsv-versione" content="20261221-0928">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2990,8 +2990,13 @@ function relPass(t, p) {
   const ok = n => !!n && fin("nskill", n.tipo) && fin("ngrade", n.voto) && tagIn(n, FLT.ntag), d = FLT.dir[0] || "next", T = p.touches;
   return d === "prev" ? ok(T[i - 1]) : d === "after" ? T.slice(i + 1).some(ok) : d === "before" ? T.slice(0, i).some(ok) : ok(T[i + 1]);
 }
-// etichetta del tocco: "" qualsiasi, "*" almeno una, altrimenti la chiave (ScoutLib.Live.tagKey)
-const tagIn = (t, L) => !L.length || L.some(f => f === "*" ? !!(t.tags && t.tags.length) : (t.tags || []).some(x => ScoutLib.Live.tagKey(x) === f));
+// etichetta del tocco: "" qualsiasi, "*" almeno una, altrimenti la chiave (ScoutLib.Live.tagKey); con "!" davanti esclude
+// ("!*" = senza etichette, "!chiave" = senza quella). Le voci da includere valgono in O, quelle da escludere tutte insieme.
+const tagHas = (t, f) => f === "*" ? !!(t.tags && t.tags.length) : (t.tags || []).some(x => ScoutLib.Live.tagKey(x) === f);
+const tagIn = (t, L) => {
+  const inc = L.filter(f => f[0] !== "!"), exc = L.filter(f => f[0] === "!").map(f => f.slice(1));
+  return (!inc.length || inc.some(f => tagHas(t, f))) && !exc.some(f => tagHas(t, f));
+};
 const tagPass = t => tagIn(t, FLT.tag);
 // punto chiuso da un evento generico (vedi ScoutLib.genKind): "oerr" / "opt" / "nerr" / "npt" oppure null
 const genKind = (p, S) => ScoutLib.genKind(p, S && S.side ? S.side : "loc");
@@ -3047,9 +3052,11 @@ function fillFilters() {
   $("fdet").hidden = !dets.length;
   $("fda").hidden = !zones("da").length; $("fa").hidden = !zones("a").length;
   const tg = new Map(), ts = TS(); (ts ? ts.points.flatMap(p => p.touches.concat(p.tags ? [{ tags: p.tags }] : [])) : tc).forEach(t => (t.tags || []).forEach(x => { const k = ScoutLib.Live.tagKey(x); if (k && !tg.has(k)) tg.set(k, x.trim()); }));
-  opts("fann", "ogni etichetta", tg.size ? [["*", "con qualche etichetta"]].concat([...tg].sort((a, b) => a[1].localeCompare(b[1], "it"))) : []);
+  const tgl = [...tg].sort((a, b) => a[1].localeCompare(b[1], "it"));
+  const tgo = tg.size ? [["*", "con qualche etichetta"]].concat(tgl, [["!*", "senza etichette"]], tgl.map(([k, l]) => ["!" + k, "non «" + l + "»"])) : [];
+  opts("fann", "ogni etichetta", tgo);
   $("fann").hidden = !tg.size;
-  opts("fntag", "qualsiasi etichetta", tg.size ? [["*", "con qualche etichetta"]].concat([...tg].sort((a, b) => a[1].localeCompare(b[1], "it"))) : []);
+  opts("fntag", "qualsiasi etichetta", tgo);
   $("fntag").hidden = !tg.size;
   opts("fwon", "chiunque segni", [["loc", "segnano i locali"], ["osp", "segnano gli ospiti"], ["err", "errore avversario"], ["oerr", "errore generico avversario"], ["opt", "punto generico avversario"]]);
 }
