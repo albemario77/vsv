@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261221-0943">
+<meta name="vsv-versione" content="20261221-1124">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -4229,9 +4229,9 @@ function vcClick(q, blk) {
   const t = vcTarget(), r = t && vcPoint(...vidPx(q), blk);
   if (!r) return false;
   if (t === "gt") { if (!r.net) gtrPoint(r.p); gridDraw(); return true; }   // punto avversario: niente muro
-  if (r.net) {                                             // muro: solo per attacco e pallonetto, dopo la partenza
+  if (r.net) {                                             // muro: attacco e pallonetto (e difesa nella finestra), dopo la partenza
     if (t === "le") {
-      if (LEC.next === 1 && "AP".includes(leSk()) && !LEC.pm) { LEC.pm = r.p; LEC.setm = true; $("lepm").checked = true; leCourt(); }
+      if (LEC.next === 1 && "APD".includes(leSk()) && !LEC.pm) { LEC.pm = r.p; LEC.setm = true; $("lepm").checked = true; leCourt(); }
     } else if ((C.s === "A" || C.s === "P") && C.p0 && !C.p1 && !C.pm) { if (r.p) C.pm = r.p; else C.blk = true; svRender(); }
   } else if (t === "le") { leClick(r.p); leCourt(); } else trackPoint(r.p);
   gridDraw();
@@ -5420,7 +5420,7 @@ function lePosToggle() {
   posRender(); gridDraw(); lePosSync();
 }
 function leClick(p) {
-  if (LEC.next === 1 && "AP".includes(leSk()) && !LEC.pm && Math.abs(p[0] - 50) < 3) {
+  if (LEC.next === 1 && "APD".includes(leSk()) && !LEC.pm && Math.abs(p[0] - 50) < 3) {
     LEC.pm = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; LEC.setm = true; $("lepm").checked = true;   // fascia della rete: muro
   } else {
     if (LEC.next === 0) { LEC.pm = null; LEC.setm = true; if ($("lepm")) $("lepm").checked = false; }     // traccia nuova: il muro si rimette
@@ -5461,7 +5461,7 @@ function leCourt() {
   const z0 = $("lez0").value, z1 = $("lez1").value, R = leSk() === "R";
   const p0 = LEC.p0 || (e.p0 && z0 === (e.z0 || "") ? e.p0 : z0 ? LV.zoneCenter(+z0, h0, leSk() === "S" || R) : null);
   const p1 = LEC.p1 || (e.p1 && z1 === (e.z1 || "") ? e.p1 : z1 ? LV.zoneCenter(+z1, !h0) : null);
-  const pm = "AP".includes(leSk()) && $("lepm") && $("lepm").checked ? LEC.pm || (!LEC.setm && e.pm) || null : null;
+  const pm = "APD".includes(leSk()) && $("lepm") && $("lepm").checked ? LEC.pm || (!LEC.setm && e.pm) || null : null;
   const tp = [p0, pm, p1].filter(Boolean);
   if (tp.length > 1) s += '<polyline points="' + tp.map(q => sx(q[0]) + "," + sy(q[1])).join(" ") + '" class="trk"/>';
   if (pm) s += '<circle cx="' + sx(pm[0]) + '" cy="' + sy(pm[1]) + '" r="8" class="tpm"/>';
@@ -5477,7 +5477,7 @@ function leCourt() {
   });
   c.innerHTML = s;
   LEC.shown = [[p0, "p0"], [pm, "pm"], [p1, "p1"]];
-  const ap = "AP".includes(leSk());
+  const ap = "APD".includes(leSk());   // in difesa: il nostro muro tocca l'attacco avversario
   $("lechint").textContent = ($("ledlg").classList.contains("side") ? "Clic sul campo o sul video (a terra: piedi o punto di caduta; Maiusc+clic sul video = muro): " : "Clic sul campo: ") + (LEC.next ? (ap && !LEC.pm ? "ora il MURO (clic sulla fascia della rete, punto giallo) oppure l'ARRIVO (punto rosso)" : "ora l'ARRIVO (punto rosso)") : "la PARTENZA (punto verde)") +
     ". Il punto resta dove clicchi; sulla rete o nel proprio campo la zona resta vuota" + (ap ? ", tranne dopo il muro" : "") + ".";
 }
@@ -5486,7 +5486,8 @@ function leShow() {
   if (s === "G") { $("legtr").hidden = $("lecr").hidden = !($("lewho").value === "loro" && $("ler").value === "#"); return; }
   $("lebtr").hidden = !(s === "S" || s === "R");
   $("letrr").hidden = !(TRACK(s) || s === "R" || s === "D");
-  $("lepmr").hidden = !(s === "A" || s === "P");
+  $("lepmr").hidden = !(s === "A" || s === "P" || s === "D");
+  $("lepmr").lastChild.textContent = s === "D" ? " toccata dal nostro muro" : " murato nella traccia";
   if ($("lecr")) $("lecr").hidden = $("letrr").hidden;
 }
 $("letnow").onclick = () => { $("let").value = Math.round(v.currentTime * 100) / 100; $("letf").textContent = fmt(v.currentTime); };
@@ -5504,7 +5505,9 @@ $("leok").onclick = () => {
       const left = evLeftAt(leIdx), z0 = $("lez0").value, z1 = $("lez1").value;
       if (z0 !== (e0.z0 || "")) { if (z0) { e.z0 = z0; if (e.p0) e.p0 = LV.zoneCenter(z0, !left, e.s === "R"); } else { delete e.z0; delete e.p0; } }
       if (z1 !== (e0.z1 || "")) { if (z1) { e.z1 = z1; if (e.p1) e.p1 = LV.zoneCenter(z1, left); } else { delete e.z1; delete e.p1; } }
-      delete e.pm;
+      // difesa toccata dal nostro muro: punto sulla rete dalla nostra parte (a meta' tra partenza e arrivo se non cliccato)
+      if (e.s === "D" && $("lepm").checked && e.p0 && e.p1) { if (!e.pm || z0 !== (e0.z0 || "") || z1 !== (e0.z1 || "")) e.pm = [left ? 49 : 51, Math.round((e.p0[1] + e.p1[1]) / 2)]; }
+      else delete e.pm;
     } else if (!TRACK(e.s)) { delete e.z0; delete e.z1; delete e.p0; delete e.p1; delete e.pm; }
     else {
       const left = evLeftAt(leIdx), z0 = $("lez0").value, z1 = $("lez1").value;
@@ -5524,6 +5527,9 @@ $("leok").onclick = () => {
         if (!e.p0 && e.z0) e.p0 = LV.zoneCenter(e.z0, left, e.s === "S");
         if (!e.p1 && e.z1 && e.p0) e.p1 = LV.zoneCenter(e.z1, !left);
         if ((e.s === "A" || e.s === "P") && $("lepm").checked && e.p0 && e.p1) e.pm = LEC.pm || (!LEC.setm && e0.pm) || [left ? 51 : 49, Math.round((e.p0[1] + e.p1[1]) / 2)];
+        else delete e.pm;
+      } else if (e.s === "D") {
+        if ($("lepm").checked && e.p0 && e.p1) e.pm = LEC.pm || (!LEC.setm && e0.pm) || [left ? 49 : 51, Math.round((e.p0[1] + e.p1[1]) / 2)];
         else delete e.pm;
       }
     }
