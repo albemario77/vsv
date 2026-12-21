@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261221-1250">
+<meta name="vsv-versione" content="20261221-1338">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -2045,7 +2045,41 @@ const StatsLib = (() => {
     return r;
   }
 
-  return { oppZones, VOTES, FUNDS, LABEL, TIPI, fundOf, counts, positivity, efficiency, matchStats, chains, worstRotation, pointSource, empty };
+  // attacchi per zona, con i criteri di Volley Coach: zona di partenza scritta nello scout, altrimenti la posizione della
+  // giocatrice; esito pt = punto di chi attacca (++), err = sbagliato o murato (= /), il resto e' difeso.
+  // who "noi": nostri attacchi e pallonetti. who "loro": i loro attacchi come li vediamo noi: la nostra difesa che li
+  // prende (da = loro zona, a = dove difendiamo; difesa "=" = punto loro), il loro punto generico con la traccia (gz),
+  // il nostro muro punto (murato, senza zone). opts: { set, player } (atleta solo per i nostri).
+  // Risultato: { tot, pt, err, zoned, from: { zona: { n, pt, err } }, to, pairs: { "da-a": { n, pt, err } } }
+  function attackZones(points, side, who, opts) {
+    const o = opts || {}, r = { tot: 0, pt: 0, err: 0, zoned: 0, from: {}, to: {}, pairs: {} };
+    const inc = (m, k, res) => { const c = m[k] || (m[k] = { n: 0, pt: 0, err: 0 }); c.n++; if (res !== "dif") c[res]++; };
+    const put = (res, da, a) => {
+      r.tot++; if (res !== "dif") r[res]++;
+      if (da) { r.zoned++; inc(r.from, da, res); }
+      if (a) inc(r.to, a, res);
+      if (da && a) inc(r.pairs, da + "-" + a, res);
+    };
+    for (const p of points) {
+      if (o.set != null && String(p.set) !== String(o.set)) continue;
+      if (who === "noi") {
+        for (const t of p.touches || []) {
+          if (fundOf(t.tipo) !== "attacco" || (o.player && playerKey(t) !== o.player)) continue;
+          const da = t.da || String(t.posG || "").replace(/^p/i, "");
+          put(t.voto === "++" ? "pt" : t.voto === "=" || t.voto === "/" ? "err" : "dif", /^[1-9]$/.test(da) ? da : "", t.a || "");
+        }
+      } else {
+        for (const t of p.touches || []) {
+          if (t.tipo === "Difesa") put(t.voto === "=" ? "pt" : "dif", t.da || "", t.a || "");
+          else if (t.tipo === "Muro" && t.voto === "++") put("err", "", "");
+        }
+        if (p.gz && p.winner && p.winner !== side) put("pt", p.gz[0] || "", p.gz[1] || "");
+      }
+    }
+    return r;
+  }
+
+  return { attackZones, oppZones, VOTES, FUNDS, LABEL, TIPI, fundOf, counts, positivity, efficiency, matchStats, chains, worstRotation, pointSource, empty };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = StatsLib;
 
@@ -3193,6 +3227,37 @@ function stOppZones() {
     (prs.length ? '<table style="width:auto;flex:none"><tr><th>Da &rarr; a</th><th>Punti</th></tr>' + prs.map(([k, c]) => { const [a, b] = k.split("-");
       return "<tr><td" + stAttr(Object.assign({}, base, { da: [a], a: [b] })) + ">" + a + " &rarr; " + b + "</td><td>" + c + "</td></tr>"; }).join("") + "</table>" : "") + "</div>";
 }
+// attacchi per zona, nostri (who "noi") o avversari ("loro"), con i criteri di Volley Coach (SL.attackZones): campetto
+// visto da dietro la nostra linea di fondo (avversarie in alto), percentuale sugli attacchi con la zona, colore piu'
+// intenso dove si attacca di piu' (bordo sulla zona piu' usata); per zona i punti (blu) e gli sbagliati o murati (rosso).
+// Clic = quegli attacchi (per gli avversari: le nostre difese e i loro punti generici con la traccia)
+function stAttZones(who) {
+  const o = stOpts(), us = who === "noi", z = SL.attackZones(SCOUT.points, SCOUT.side, who, us ? o : { set: o.set });
+  if (!z.tot || !Object.keys(z.from).length && !Object.keys(z.to).length) return "";
+  const base = Object.assign(stBase(), { skill: us ? SL.TIPI.attacco.slice() : ["Difesa", "g:opt"] });
+  const rgb = us ? "52,168,83" : "217,83,79", pct = (a, b) => (b ? Math.round(a / b * 100) + "%" : "");
+  const td = (k, n) => {
+    const M = k === "da" ? z.from : z.to, c = M[n] || { n: 0, pt: 0, err: 0 }, tot = Object.values(M).reduce((a, x) => a + x.n, 0);
+    const top = Math.max(0, ...Object.values(M).map(x => x.n));
+    return '<td data-az="' + k + n + '"' + (c.n ? stAttr(Object.assign({}, base, { [k]: [String(n)] })) : "") + ' style="width:60px;height:40px;text-align:center;border:' +
+      (c.n && c.n === top ? "2px solid #fff" : "1px solid #6b7a90") + ";background:rgba(" + rgb + "," + (c.n ? (0.12 + 0.6 * c.n / top).toFixed(2) : 0) +
+      ')" title="' + c.n + " attacchi, " + c.pt + " punto, " + c.err + ' sbagliati o murati"><span class="mut" style="font-size:11px">' + n + "</span> <b>" + (c.n || "") + "</b>" +
+      (c.n ? '<br><span style="font-size:11px">' + pct(c.n, tot) + ' <span style="background:#111;border-radius:3px;padding:0 3px"><span style="color:#6ea8ff">' + c.pt + '</span>/<span style="color:#ff6b61">' + c.err + "</span></span></span>" : "") + "</td>";
+  };
+  const rows = (k, R) => R.map(r => "<tr>" + r.map(n => td(k, n)).join("") + "</tr>").join("");
+  const THEM = [[1, 6, 5], [9, 8, 7], [2, 3, 4]], US = [[4, 3, 2], [7, 8, 9], [5, 6, 1]];
+  const topK = us ? "a" : "da", botK = us ? "da" : "a";
+  const prs = Object.entries(z.pairs).sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0])).slice(0, 10);
+  const eff = z.tot ? Math.round((z.pt - z.err) / z.tot * 100) : 0;
+  return "<h3>" + (us ? "Nostri attacchi" : "Attacchi avversari") + ": zone</h3><p class=\"mut\">" + z.tot + " attacchi, " + z.zoned + " con la zona di partenza" +
+    (us ? " (scritta nello scout, altrimenti la posizione della giocatrice)" : " (dalle nostre difese, dai loro punti con la traccia e dai nostri muri punto)") +
+    ". Punti <b style='color:#6ea8ff'>" + z.pt + "</b>, sbagliati o murati <b style='color:#ff6b61'>" + z.err + "</b>, efficienza " + eff + "%" +
+    ". In ogni zona: attacchi, percentuale, punti/sbagliati. Campo visto da dietro la nostra linea di fondo, avversarie in alto.</p>" +
+    '<div id="staz' + (us ? "n" : "l") + '" class="stwrap"><table style="border-collapse:collapse;width:auto;flex:none"><tr><th colspan="3">' + (us ? "dove arriva (avversarie)" : "da dove (avversarie)") + "</th></tr>" + rows(topK, THEM) +
+    '<tr><td colspan="3" style="height:4px;padding:0;background:#888"></td></tr>' + rows(botK, US) + '<tr><th colspan="3">' + (us ? "da dove (noi)" : "dove arriva (noi)") + "</th></tr></table>" +
+    (prs.length ? '<table style="width:auto;flex:none"><tr><th>Da &rarr; a</th><th>Attacchi</th><th>Punto</th><th>Sbagliati</th></tr>' + prs.map(([k, c]) => { const [a, b] = k.split("-");
+      return "<tr><td" + stAttr(Object.assign({}, base, { da: [a], a: [b] })) + ">" + a + " &rarr; " + b + "</td><td>" + c.n + "</td><td>" + c.pt + "</td><td>" + c.err + "</td></tr>"; }).join("") + "</table>" : "") + "</div>";
+}
 function stPartita() {
   const m = SL.matchStats(SCOUT.points, SCOUT.side, stOpts());
   const hd = "<tr><th>Fondamentale</th><th>Tot</th>" + SL.VOTES.map(v => "<th>" + v + "</th>").join("") + "<th>Positivit&agrave;</th><th>Efficienza</th></tr>";
@@ -3206,6 +3271,7 @@ function stPartita() {
       [["Nostri errori", S0.nostriErrori], ["Murati", S0.murati], ["Punti avversari", S0.puntiLoro]].map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("") + "</table>" + stGeneric() + "</div>" +
       stOppZones();
   }
+  h += stAttZones("noi") + (stOpts().player ? "" : stAttZones("loro"));
   h += "<h3>Voti per fondamentale</h3><table>" + hd +
     SL.FUNDS.map(f => gradesRow(SL.LABEL[f], m.team[f], f, SL.TIPI[f])).join("") +
     gradesRow("Attacco dopo ricezione", m.attRic, "attacco", SL.TIPI.attacco, { nskill: ["Ricezione"], dir: ["before"] }) +
