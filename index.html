@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261221-1338">
+<meta name="vsv-versione" content="20261221-1429">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -3701,7 +3701,21 @@ async function appStart() {
   if (!folder) return;
   const o = await APP().open_match(folder, q.get("compatto") === "1");
   if (!o || o.error) { alert((o && o.error) || "Partita non trovata."); return; }
-  if (loadText(o.json_text, o.json_name)) { APP_MATCH = { folder, compatto: !!o.compatto }; v.src = o.video_url; status(); }
+  if (loadText(o.json_text, o.json_name)) { APP_MATCH = { folder, compatto: !!o.compatto }; appOpenVideo(o); status(); }
+}
+// video della partita aperta dall'app. Se e' «solo online» su OneDrive (nuvoletta), aprire il file lo farebbe scaricare
+// tutto: con il link si guarda in streaming; senza link si chiede. Se lo streaming non va (link tolto), si chiede il file.
+function appOpenVideo(o) {
+  const gb = o.video_size ? " (" + (o.video_size / 1e9).toFixed(1).replace(".", ",") + " GB)" : "";
+  const local = () => { v.src = o.video_url; };
+  if (!o.video_online) { local(); return; }
+  if (D.video_link && odStreamUrl(D.video_link)) {
+    v.addEventListener("error", () => {
+      if (isStreamSrc(v.currentSrc || v.src) && confirm("Lo streaming da OneDrive non funziona (il link condiviso forse non vale piu').\n\nOK = scarica il video da OneDrive sul PC" + gb + " e aprilo\nAnnulla = resta senza video (poi «Video su OneDrive…» per un link nuovo)")) local();
+    }, { once: true });
+    streamVideo(); return;
+  }
+  if (confirm("Il video di questa partita e' solo su OneDrive, non sul PC: aprendolo OneDrive lo scarica tutto" + gb + ".\n\nOK = scaricalo e aprilo\nAnnulla = apri la partita senza video (con «Video su OneDrive…» puoi metterne il link e guardarlo in streaming)")) local();
 }
 // operazioni dell'app in corso (compattazione, minivideo, analisi): barra qui, oltre che nella schermata delle partite
 let appJobsT = null;
