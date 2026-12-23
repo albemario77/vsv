@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="vsv-versione" content="20261221-1429">
+<meta name="vsv-versione" content="20261223-0859">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VideoScout Volley</title>
 <style>
@@ -1457,6 +1457,19 @@ const ScoutLib = (function () {
     return { pairs, noPoint, noClip, dup, corr, all, suspects, boundaries, issues, eff: eff.length };
   }
 
+  // Tocchi che cadono fuori dalla clip del loro punto (solo quelli con l'istante timbrato: scout fatto nella pagina).
+  // dt < 0: secondi prima dell'inizio della clip; dt > 0: secondi dopo la fine. Tolleranza di 0,05 s.
+  function outside(pairs) {
+    const out = [];
+    for (const { r, p } of pairs || [])
+      for (const t of p.touches || []) {
+        if (typeof t.t !== "number" || !isFinite(t.t) || t.est) continue;
+        if (t.t < r.start - 0.05) out.push({ r, p, t, dt: t.t - r.start });
+        else if (t.t > r.end + 0.05) out.push({ r, p, t, dt: t.t - r.end });
+      }
+    return out;
+  }
+
   // ---- motore delle regole (modulo 5-1): rotazione, libero, posizioni, punteggio, cambi.
   // Funzioni pure: ogni operazione restituisce uno stato nuovo, cosi' una correzione si rigioca dall'inizio del set.
   // Stato: { set, lu: [giocatrici in zona 1..6, senza libero], setter, serve (true = battiamo noi),
@@ -1909,7 +1922,7 @@ const ScoutLib = (function () {
   const GEN_LABEL = { nerr: "Errore generico nostro", npt: "Punto generico nostro", oerr: "Errore generico avversario", opt: "Punto generico avversario" };
 
   return { genKind, GEN_LABEL, readXlsx, parseScout, buildPoints, fromTouches, loadScout, loadScoutFile, parseDvw, fromDvw, loadDvw, toDvw, dvwBytes, dvDetails, dvEval, dvFilterOptions, dvFixed, dvShown, dvMatch, ended, target,
-    effectiveClips, autoMatch, analyze, pointLabel, Rules, Live };
+    effectiveClips, autoMatch, analyze, outside, pointLabel, Rules, Live };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = ScoutLib;
@@ -2523,7 +2536,10 @@ function restoreScout(m) {
   SCOUT_IMP = SCOUT;
   refreshMatch();
 }
-function refreshMatch() { MATCH = SCOUT ? ScoutLib.analyze(R, SCOUT.points, D.min_clip_s || 0.5) : null; }
+function refreshMatch() {
+  MATCH = SCOUT ? ScoutLib.analyze(R, SCOUT.points, D.min_clip_s || 0.5) : null;
+  if (MATCH) MATCH.out = SCOUT.live ? ScoutLib.outside(MATCH.pairs) : [];   // tocchi fuori dalla clip: solo lo scout con gli istanti
+}
 
 // ---- video
 $("vname").textContent = D.video_name;
@@ -2847,6 +2863,45 @@ function orderReport() {
     L.map(o => { const tt = touchAt(o.i); return '<tr data-ev="' + o.i + '" style="cursor:pointer"><td>' + (tt ? "S" + tt.set + " " + tt.loc + "-" + tt.osp : "") +
       "</td><td>" + esc(evText(LIVE.ev[o.prev])) + "</td><td>" + fmt(LIVE.ev[o.prev].t) + "</td><td><b>" + esc(evText(LIVE.ev[o.i])) + "</b></td><td><b>" + fmt(LIVE.ev[o.i].t) + "</b></td></tr>"; }).join("") + "</table>";
 }
+// tocchi fuori dalla clip del loro punto (scout fatto nella pagina): clic = vai al tocco, «allarga la clip» = la clip
+// arriva fino a un secondo oltre il tocco, senza sovrapporsi alle altre clip con Tieni
+function widenTo(o) {
+  const r = o.r, x = o.t.t, others = kept().filter(c => c !== r);
+  if (o.dt < 0) {
+    const lo = Math.max(0, ...others.filter(c => c.end <= r.start + 0.05).map(c => c.end));
+    const s = Math.max(lo, x - 1);
+    return s <= x ? { start: s } : null;
+  }
+  const hi = Math.min(DUR, ...others.filter(c => c.start >= r.end - 0.05).map(c => c.start));
+  const e = Math.min(hi, x + 1);
+  return e >= x ? { end: e } : null;
+}
+function widenClip(o) {
+  if (o.t.t >= o.r.start - 0.05 && o.t.t <= o.r.end + 0.05) return false;   // gia' dentro (allargata per un altro tocco)
+  const w = widenTo(o);
+  if (!w) return false;
+  if (w.start !== undefined) o.r.start = Math.min(o.r.start, w.start); else o.r.end = Math.max(o.r.end, w.end);
+  o.r.edited = true; touch(o.r);
+  return true;
+}
+function outsideReport() {
+  const L = MATCH && MATCH.out;
+  if (!L || !SCOUT || !SCOUT.live) return "";
+  if (!L.length) return '<h3 id="soutr">Tocchi e clip</h3><p class="good">Tutti i tocchi timbrati cadono dentro la clip del loro punto.</p>';
+  const sec = d => Math.abs(d).toFixed(1).replace(".", ",") + " s " + (d < 0 ? "prima dell'inizio" : "dopo la fine");
+  return '<h3 id="soutr">Tocchi e clip</h3><p class="bad">' + L.length + (L.length === 1 ? " tocco cade" : " tocchi cadono") +
+    ' fuori dalla clip del loro punto: nella clip non si vedono e nel video compatto (2 s di margine) si perdono se sono fuori di piu\'.</p>' +
+    '<p class="mut">Clic su una riga: vai al tocco nello scout della pagina. «Allarga la clip»: la clip arriva a un secondo oltre il tocco.' +
+    (L.length > 1 ? ' <button class="sm" id="swideall">allarga tutte</button>' : "") + "</p>" +
+    '<table class="stab" id="souttab"><tr><th>Punto</th><th>Tocco</th><th>Istante</th><th>Clip</th><th>Fuori</th><th></th></tr>' +
+    L.map(o => { const w = widenTo(o);
+      return '<tr data-ev="' + o.t.ev + '" style="cursor:pointer"><td>' + esc(ScoutLib.pointLabel(o.p)) + "</td><td>" + esc(evText(LIVE.ev[o.t.ev])) +
+        "</td><td>" + fmt(o.t.t) + "</td><td>" + fmt(o.r.start) + " &ndash; " + fmt(o.r.end) + "</td><td><b>" + sec(o.dt) + "</b></td><td>" +
+        (w ? '<button class="sm" data-wide="' + o.t.ev + '">allarga la clip</button>' :
+          '<span class="mut" title="Allargandola si sovrapporrebbe a un\'altra clip con Tieni: controlla l\'abbinamento o l\'istante del tocco">si sovrapporrebbe</span>') +
+        "</td></tr>"; }).join("") + "</table>";
+}
+function showOutside() { showScout(); const h = $("soutr"); if (h) h.scrollIntoView(); }
 function showScout() {
   const s = SCOUT, errs = s.issues.filter(i => i.level === "err"), warns = s.issues.filter(i => i.level !== "err");
   const rows = s.sets.map(x => "<tr><td>" + x.set + "</td><td>" + x.points + "</td><td>" + (x.final ? x.final[0] + "-" + x.final[1] : "?") +
@@ -2856,11 +2911,22 @@ function showScout() {
     s.setsWon[0] + "-" + s.setsWon[1] + " (locali-ospiti).</p>" +
     '<table class="stab"><tr><th>Set</th><th>Punti</th><th>Finale</th><th>Vince</th><th title="Rally senza tocchi della nostra squadra: errore generico o punto generico dell\'avversario">Senza righe</th></tr>' + rows + "</table>" +
     (errs.length ? '<p class="bad"><b>Da correggere:</b></p><ul>' + errs.map(i => "<li>" + esc(i.msg) + "</li>").join("") + "</ul>" : '<p class="good">Controlli superati: i set rispettano le regole di fine set.</p>') +
-    (warns.length ? "<p><b>Da controllare:</b></p><ul>" + warns.map(i => "<li>" + esc(i.msg) + "</li>").join("") + "</ul>" : "") + matchReport() + orderReport() + tagReport();
+    (warns.length ? "<p><b>Da controllare:</b></p><ul>" + warns.map(i => "<li>" + esc(i.msg) + "</li>").join("") + "</ul>" : "") + matchReport() + outsideReport() + orderReport() + tagReport();
   $("sbody").querySelectorAll("tr[data-ev]").forEach(tr => { tr.onclick = () => {
     const i = +tr.dataset.ev; $("sdlg").close(); if (!svOn) setSv(true);
     SEL = i; selScroll = true; v.pause(); seek(Math.max(0, LIVE.ev[i].t - 2)); svRender();
   }; });
+  const reOut = () => { changed(); $("sdlg").close(); showOutside(); };
+  $("sbody").querySelectorAll("button[data-wide]").forEach(bt => { bt.onclick = e => {
+    e.stopPropagation();
+    const o = MATCH.out.find(x => x.t.ev === +bt.dataset.wide);
+    if (o && widenClip(o)) reOut();
+  }; });
+  if ($("swideall")) $("swideall").onclick = () => {
+    let n = 0;
+    for (const o of MATCH.out.slice()) if (widenClip(o)) n++;   // gli istanti dello stesso punto: la clip si allarga fino al piu' lontano
+    if (n) reOut();
+  };
   $("sbody").querySelectorAll("tr[data-tag]").forEach(tr => { tr.onclick = () => {
     Object.assign(FLT, { tag: [tr.dataset.tag], player: tr.dataset.pl ? [tr.dataset.pl] : [], skill: tr.dataset.sk ? [tr.dataset.sk] : [] });
     $("sdlg").close(); fltFor = null; changed();
@@ -2979,6 +3045,10 @@ $("compact").onclick = () => {
   if (D.compact) { alert("Questo lavoro e' gia' su un video compatto."); return; }
   const k = kept(), tot = k.reduce((a, r) => a + (r.end - r.start), 0), NL = String.fromCharCode(10);
   if (!k.length) { alert("Nessuna clip con Tieni."); return; }
+  const lost = (MATCH && MATCH.out || []).filter(o => Math.abs(o.dt) > 2);   // oltre i 2 s di margine: nel compatto non ci sono
+  if (lost.length && !confirm(lost.length + (lost.length === 1 ? " tocco dello scout cade" : " tocchi dello scout cadono") +
+    " fuori dalla loro clip di piu' di 2 secondi: nel video compatto non si vedrebbero." + NL + NL +
+    "OK = compatta lo stesso" + NL + "Annulla = apri l'elenco dei tocchi fuori dalla clip")) { showOutside(); return; }
   if (!confirm("Video compatto: restano le " + k.length + " clip con Tieni (" + (tot / 60).toFixed(1) + " min su " + (DUR / 60).toFixed(1) +
     "), con 2 secondi prima e dopo ciascuna, a 8 Mbit/s." + NL + NL +
     "Da fare a revisione finita: nel video compatto le azioni scartate non ci sono piu' e le clip non si possono allargare oltre i 2 secondi." + NL + NL +
@@ -3014,9 +3084,12 @@ function scoutBar() {
   $("scinfo").innerHTML = SCOUT.points.length + " punti &middot; " + MATCH.pairs.length + " clip abbinate" +
     (MATCH.dup.size ? ' &middot; <b class="bad">' + MATCH.dup.size + " punti doppi</b>" : "") +
     (MATCH.noClip.length ? " &middot; " + MATCH.noClip.length + " punti senza clip" : "") +
+    (MATCH.out && MATCH.out.length ? ' &middot; <a href="#" class="bad" data-out="1" title="Tocchi dello scout che cadono fuori dalla clip del loro punto: clic = elenco">' +
+      MATCH.out.length + (MATCH.out.length === 1 ? " tocco fuori dalla clip" : " tocchi fuori dalla clip") + "</a>" : "") +
     (MATCH.noPoint.length ? " &middot; " + MATCH.noPoint.length + " clip senza punto" : "") +
     (MATCH.suspects.size ? ' &middot; <span class="sus">&#9888; ' + MATCH.suspects.size + " da controllare</span>" : "");
 }
+$("scinfo").onclick = e => { if (e.target.closest("[data-out]")) { e.preventDefault(); showOutside(); } };
 
 // ---- tabella
 // ---- filtri per scout (valgono per tabella, vista cinema e pulsanti di selezione)
